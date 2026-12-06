@@ -19,8 +19,9 @@ async function loadRooms() {
         allRooms = await response.json();
 
         updateSummary();
-        populateBuildingFilter();
-        displayRooms(allRooms);
+populateBuildingFilter();
+populateFloorFilter();
+displayRooms(allRooms);
 
     } catch (error) {
 
@@ -93,6 +94,50 @@ function populateBuildingFilter() {
         option.textContent = building;
 
         buildingFilter.appendChild(option);
+    });
+}
+
+
+// Populate floor dropdown based on selected building
+function populateFloorFilter() {
+
+    const buildingFilter =
+        document.getElementById("buildingFilter");
+
+    const floorFilter =
+        document.getElementById("floorFilter");
+
+    const selectedBuilding = buildingFilter.value;
+
+    const filteredRooms = allRooms.filter(room =>
+        selectedBuilding === "all" ||
+        room.building === selectedBuilding
+    );
+
+    const floors = [
+        ...new Set(filteredRooms.map(room => room.floorNo))
+    ].sort((a, b) => a - b);
+
+    floorFilter.innerHTML =
+        '<option value="all">All floors</option>';
+
+    floors.forEach(floor => {
+
+        const option = document.createElement("option");
+
+        option.value = floor;
+
+        const floorName = floor === 0
+            ? "Ground Floor"
+            : floor === 1
+                ? "First Floor"
+                : floor === 2
+                    ? "Second Floor"
+                    : `Floor ${floor}`;
+
+        option.textContent = floorName;
+
+        floorFilter.appendChild(option);
     });
 }
 
@@ -174,6 +219,9 @@ function filterRooms() {
     const selectedBuilding =
         document.getElementById("buildingFilter").value;
 
+    const selectedFloor =
+        document.getElementById("floorFilter").value;
+
     const filteredRooms = allRooms.filter(room => {
 
         const name = room.type === "Lab"
@@ -192,9 +240,14 @@ function filterRooms() {
             selectedBuilding === "all" ||
             room.building === selectedBuilding;
 
+        const matchesFloor =
+            selectedFloor === "all" ||
+            String(room.floorNo) === selectedFloor;
+
         return matchesSearch &&
             matchesType &&
-            matchesBuilding;
+            matchesBuilding &&
+            matchesFloor;
     });
 
     displayRooms(filteredRooms);
@@ -209,6 +262,14 @@ document.getElementById("roomTypeFilter")
     .addEventListener("change", filterRooms);
 
 document.getElementById("buildingFilter")
+    .addEventListener("change", function() {
+
+        populateFloorFilter();
+        filterRooms();
+
+    });
+
+document.getElementById("floorFilter")
     .addEventListener("change", filterRooms);
 
 
@@ -240,7 +301,7 @@ document.getElementById("cancelModal")
 
 
 // Submit classroom data to Spring Boot
-roomForm.addEventListener("submit", async function(event) {
+roomForm.addEventListener("submit", async function (event) {
 
     event.preventDefault();
 
@@ -386,7 +447,7 @@ document.getElementById("cancelEditModal")
 
 
 // Submit updated classroom details
-editRoomForm.addEventListener("submit", async function(event) {
+editRoomForm.addEventListener("submit", async function (event) {
 
     event.preventDefault();
 

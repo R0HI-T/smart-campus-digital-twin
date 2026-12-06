@@ -340,68 +340,175 @@ class Lab extends Room {
 public class college {
 
     // Creates actual sample campus data for Spring Boot
-    public static Campus createCampus() {
+   
 
-        Classroom c1 = new Classroom(
-            101, 1, 6, 1, 5, 2, 60,
-            "B.tech(CSE)", "Smart Board", true
-        );
+public static Campus createCampus() {
 
-        Classroom c2 = new Classroom(
-            102, 6, 6, 1, 5, 2, 60,
-            "B.tech(CSE FYE)", "Smart Board", true
-        );
+    // ================= UG BUILDING =================
 
-        Classroom c3 = new Classroom(
-            103, 6, 6, 1, 5, 2, 60,
-            "B.tech(CSE SYE)", "Smart Board", true
-        );
+    ArrayList<Floor> ugFloors = new ArrayList<>();
 
-        Classroom c4 = new Classroom(
-            104, 6, 6, 1, 5, 2, 60,
-            "B.Tech CSE TYE", "Smart Board", true
-        );
+    // UG Ground Floor (Sample rooms)
+    ArrayList<Room> ugGroundRooms = new ArrayList<>();
 
-        ArrayList<Computer> computers = new ArrayList<>();
+    ugGroundRooms.add(new Classroom(
+        34, 4, 4, 1, 2, 2, 40,
+        "UG Ground Classroom 1", "White Board", false
+    ));
 
-        computers.add(new Computer(1, 16, 512, "i5 intel"));
-        computers.add(new Computer(2, 16, 512, "i5 intel"));
-        computers.add(new Computer(3, 16, 512, "i5 intel"));
-        computers.add(new Computer(4, 16, 512, "i5 intel"));
+    ugGroundRooms.add(new Classroom(
+        35, 4, 4, 1, 2, 2, 40,
+        "UG Ground Classroom 2", "White Board", false
+    ));
 
-        Lab lab1 = new Lab(
-            106, 4, 4, 1, 2, 2,
-            "DSA", 25, computers
-        );
+    ugFloors.add(new Floor(0, ugGroundRooms));
 
-        ArrayList<Room> rooms = new ArrayList<>();
 
-        rooms.add(c1);
-        rooms.add(c2);
-        rooms.add(c3);
-        rooms.add(c4);
-        rooms.add(lab1);
+    // UG First Floor (Existing rooms preserved)
+    Classroom c1 = new Classroom(
+        101, 1, 6, 1, 5, 2, 60,
+        "B.tech(CSE)", "Smart Board", true
+    );
 
-        Floor firstFloor = new Floor(1, rooms);
+    Classroom c2 = new Classroom(
+        102, 6, 6, 1, 5, 2, 60,
+        "B.tech(CSE FYE)", "Smart Board", true
+    );
 
-        ArrayList<Floor> floors = new ArrayList<>();
-        floors.add(firstFloor);
+    Classroom c3 = new Classroom(
+        103, 6, 6, 1, 5, 2, 60,
+        "B.tech(CSE SYE)", "Smart Board", true
+    );
 
-        Building building = new Building(
-            "Under Graduation (UG Building)", floors
-        );
+    Classroom c4 = new Classroom(
+        104, 6, 6, 1, 5, 2, 60,
+        "B.Tech CSE TYE", "Smart Board", true
+    );
 
-        ArrayList<Building> buildings = new ArrayList<>();
-        buildings.add(building);
+    ArrayList<Computer> computers = new ArrayList<>();
+    computers.add(new Computer(1, 16, 512, "i5 intel"));
+    computers.add(new Computer(2, 16, 512, "i5 intel"));
+    computers.add(new Computer(3, 16, 512, "i5 intel"));
+    computers.add(new Computer(4, 16, 512, "i5 intel"));
 
-        return new Campus(
-            "M S BIDVE ENGINEERING COLLEGE LATUR",
-            "Vasvadi, Latur",
-            4000,
-            3,
-            buildings
-        );
-    }
+    Lab lab1 = new Lab(
+        106, 4, 4, 1, 2, 2,
+        "DSA", 25, computers
+    );
+
+    ArrayList<Room> ugFirstRooms = new ArrayList<>();
+    ugFirstRooms.add(c1);
+    ugFirstRooms.add(c2);
+    ugFirstRooms.add(c3);
+    ugFirstRooms.add(c4);
+    ugFirstRooms.add(lab1);
+
+    ugFloors.add(new Floor(1, ugFirstRooms));
+
+
+    // UG Second Floor (Sample rooms)
+    ArrayList<Room> ugSecondRooms = new ArrayList<>();
+
+    ugSecondRooms.add(new Classroom(
+        223, 4, 4, 1, 2, 2, 40,
+        "UG Second Floor Classroom 1", "White Board", false
+    ));
+
+    ugFloors.add(new Floor(2, ugSecondRooms));
+
+    Building ugBuilding = new Building(
+        "Under Graduation (UG Building)", ugFloors
+    );
+
+
+    // ================= PG BUILDING =================
+
+    ArrayList<Floor> pgFloors = new ArrayList<>();
+
+    // PG Ground Floor
+    ArrayList<Room> pgGroundRooms = new ArrayList<>();
+
+    pgGroundRooms.add(new Classroom(
+        234, 4, 4, 1, 2, 2, 40,
+        "PG Ground Classroom 1", "White Board", false
+    ));
+
+    pgFloors.add(new Floor(0, pgGroundRooms));
+
+
+    // PG First Floor
+    ArrayList<Room> pgFirstRooms = new ArrayList<>();
+
+    pgFirstRooms.add(new Classroom(
+        323, 4, 4, 1, 2, 2, 40,
+        "PG First Floor Classroom 1", "White Board", false
+    ));
+
+    pgFloors.add(new Floor(1, pgFirstRooms));
+
+
+    // PG Second Floor
+    ArrayList<Room> pgSecondRooms = new ArrayList<>();
+
+    pgSecondRooms.add(new Classroom(
+        423, 4, 4, 1, 2, 2, 40,
+        "PG Second Floor Classroom 1", "White Board", false
+    ));
+
+    pgFloors.add(new Floor(2, pgSecondRooms));
+
+    Building pgBuilding = new Building(
+        "Post Graduation (PG Building)", pgFloors
+    );
+
+
+    // ================= MCA BUILDING =================
+
+    ArrayList<Floor> mcaFloors = new ArrayList<>();
+
+    // MCA Ground Floor
+    ArrayList<Room> mcaGroundRooms = new ArrayList<>();
+
+    mcaGroundRooms.add(new Classroom(
+        534, 4, 4, 1, 2, 2, 40,
+        "MCA Ground Classroom 1", "White Board", false
+    ));
+
+    mcaFloors.add(new Floor(0, mcaGroundRooms));
+
+
+    // MCA First Floor
+    ArrayList<Room> mcaFirstRooms = new ArrayList<>();
+
+    mcaFirstRooms.add(new Classroom(
+        623, 4, 4, 1, 2, 2, 40,
+        "MCA First Floor Classroom 1", "White Board", false
+    ));
+
+    mcaFloors.add(new Floor(1, mcaFirstRooms));
+
+    Building mcaBuilding = new Building(
+        "MCA Building", mcaFloors
+    );
+
+
+    // ================= CAMPUS =================
+
+    ArrayList<Building> buildings = new ArrayList<>();
+
+    buildings.add(ugBuilding);
+    buildings.add(pgBuilding);
+    buildings.add(mcaBuilding);
+
+    return new Campus(
+        "M S BIDVE ENGINEERING COLLEGE LATUR",
+        "Vasvadi, Latur",
+        4000,
+        3,
+        buildings
+    );
+}
+
 
     public static void main(String[] args) {
         Campus campus1 = createCampus();
