@@ -1,0 +1,398 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SmartCampus ERP | Administration</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <div class="app-layout">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <div class="brand">
+                <div class="brand-mark">SC</div>
+                <div>
+                    <h2>SmartCampus</h2>
+                    <span>COLLEGE ERP</span>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <p class="nav-heading">WORKSPACE</p>
+
+                <a href="#" class="nav-link active">
+                    <span class="nav-symbol">▦</span>
+                    Campus Overview
+                </a>
+
+                <a href="#" class="nav-link">
+                    <span class="nav-symbol">▤</span>
+                    Rooms & Facilities
+                </a>
+
+                <a href="#" class="nav-link">
+                    <span class="nav-symbol">▥</span>
+                    Buildings
+                </a>
+
+                <p class="nav-heading">ADMINISTRATION</p>
+
+                <a href="#" class="nav-link">
+                    <span class="nav-symbol">◎</span>
+                    Students
+                </a>
+
+                <a href="#" class="nav-link">
+                    <span class="nav-symbol">♙</span>
+                    Faculty
+                </a>
+
+                <a href="#" class="nav-link">
+                    <span class="nav-symbol">▧</span>
+                    Timetable
+                </a>
+
+                <a href="#" class="nav-link">
+                    <span class="nav-symbol">▣</span>
+                    Reports
+                </a>
+            </div>
+
+            <div class="sidebar-footer">
+                <span>SMART CAMPUS SYSTEM</span>
+                <p>Version 1.0.0</p>
+            </div>
+
+        </aside>
+
+        <!-- Main content -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <span class="breadcrumb">Workspace / Administration</span>
+                    <h3>Campus Overview</h3>
+                </div>
+
+                <div class="topbar-right">
+                    <span class="system-status">
+                        <span class="status-dot"></span>
+                        System Online
+                    </span>
+                    <div class="user-profile">
+                        <div class="user-avatar">A</div>
+                        <div>
+                            <strong>Administrator</strong>
+                            <span>Campus Admin</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <section class="page-content">
+
+                <div class="page-heading">
+                    <div>
+                        <p class="eyebrow">CAMPUS MANAGEMENT</p>
+                        <h1>Rooms & Facilities</h1>
+                        <p class="description">
+                            Manage classroom infrastructure and campus resources.
+                        </p>
+                    </div>
+
+                    <button class="primary-button" id="addRoomButton">
+                        + Add Classroom
+                    </button>
+                </div>
+
+                <!-- Summary strip -->
+                <section class="summary-strip">
+
+                    <div class="summary-item">
+                        <span>Total Rooms</span>
+                        <strong id="totalRooms">—</strong>
+                    </div>
+
+                    <div class="summary-item">
+                        <span>Classrooms</span>
+                        <strong id="totalClassrooms">—</strong>
+                    </div>
+
+                    <div class="summary-item">
+                        <span>Laboratories</span>
+                        <strong id="totalLabs">—</strong>
+                    </div>
+
+                    <div class="summary-item">
+                        <span>Total Capacity</span>
+                        <strong id="totalCapacity">—</strong>
+                    </div>
+
+                </section>
+
+                <!-- Room directory -->
+                <section class="data-section">
+
+                    <div class="section-heading">
+                        <div>
+                            <h2>Room Directory</h2>
+                            <p>Campus infrastructure records</p>
+                        </div>
+
+                        <span id="recordCount">Loading records...</span>
+                    </div>
+
+                    <div class="table-toolbar">
+
+                        <input
+                            type="search"
+                            id="searchInput"
+                            placeholder="Search room number or class..."
+                        >
+
+                        <select id="roomTypeFilter">
+                            <option value="all">All room types</option>
+                            <option value="Classroom">Classrooms</option>
+                            <option value="Lab">Laboratories</option>
+                        </select>
+
+                        <select id="buildingFilter">
+                            <option value="all">All buildings</option>
+                        </select>
+
+                    </div>
+
+                    <div class="table-wrapper">
+
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ROOM</th>
+                                    <th>TYPE / NAME</th>
+                                    <th>BUILDING</th>
+                                    <th>FLOOR</th>
+                                    <th>CAPACITY</th>
+                                    <th>LIGHTS</th>
+                                    <th>FANS</th>
+                                    <th>PROJECTOR</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="roomsTableBody">
+                                <tr>
+                                    <td colspan="8" class="loading-message">
+                                        Loading campus records...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                    </div>
+
+                </section>
+
+            </section>
+
+            <footer class="footer">
+                SmartCampus ERP · Campus Resource Management
+            </footer>
+
+        </main>
+
+    </div>
+
+
+<!-- Add Classroom Modal -->
+<div class="modal-overlay" id="roomModal">
+
+    <div class="modal-box">
+
+        <div class="modal-header">
+            <div>
+                <h2>Add New Classroom</h2>
+                <p>Enter the classroom infrastructure details.</p>
+            </div>
+
+            <button type="button" class="close-button" id="closeModal">
+                &times;
+            </button>
+        </div>
+
+        <form id="roomForm">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label>Room Number *</label>
+                    <input type="number" name="roomNo" required min="1">
+                </div>
+
+                <div class="form-group">
+                    <label>Capacity *</label>
+                    <input type="number" name="capacity" required min="1">
+                </div>
+
+                <div class="form-group">
+                    <label>Class Name *</label>
+                    <input type="text" name="className" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Teaching Board *</label>
+                    <select name="teachingBoard" required>
+                        <option value="Smart Board">Smart Board</option>
+                        <option value="White Board">White Board</option>
+                        <option value="Black Board">Black Board</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Lights *</label>
+                    <input type="number" name="lights" required min="1">
+                </div>
+
+                <div class="form-group">
+                    <label>Fans *</label>
+                    <input type="number" name="fans" required min="0">
+                </div>
+
+                <div class="form-group">
+                    <label>Doors *</label>
+                    <input type="number" name="doors" required min="0">
+                </div>
+
+                <div class="form-group">
+                    <label>Windows *</label>
+                    <input type="number" name="windows" required min="0">
+                </div>
+
+                <div class="form-group">
+                    <label>CCTV Cameras *</label>
+                    <input type="number" name="cctvs" required min="0">
+                </div>
+
+                <div class="form-group">
+                    <label>Projector *</label>
+                    <select name="projector" required>
+                        <option value="true">Available</option>
+                        <option value="false">Not Available</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="secondary-button" id="cancelModal">
+                    Cancel
+                </button>
+
+                <button type="submit" class="primary-button" id="saveRoomButton">
+                    Save Classroom
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+    
+
+</div>
+
+
+<!-- Edit Classroom Modal -->
+<div class="modal-overlay" id="editRoomModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div>
+                <h2>Edit Classroom</h2>
+                <p>Update existing classroom details.</p>
+            </div>
+            <button type="button" class="close-button" id="closeEditModal">&times;</button>
+        </div>
+
+        <form id="editRoomForm">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Room Number</label>
+                    <input type="number" name="roomNo" id="editRoomNo" readonly>
+                </div>
+
+                <div class="form-group">
+                    <label>Capacity *</label>
+                    <input type="number" name="capacity" required min="1" max="100">
+                </div>
+
+                <div class="form-group">
+                    <label>Class Name *</label>
+                    <input type="text" name="className" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Teaching Board *</label>
+                    <select name="teachingBoard" required>
+                        <option value="Smart Board">Smart Board</option>
+                        <option value="White Board">White Board</option>
+                        <option value="Black Board">Black Board</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Lights *</label>
+                    <input type="number" name="lights" required min="1">
+                </div>
+
+                <div class="form-group">
+                    <label>Fans *</label>
+                    <input type="number" name="fans" required min="0">
+                </div>
+
+                <div class="form-group">
+                    <label>Doors *</label>
+                    <input type="number" name="doors" required min="0">
+                </div>
+
+                <div class="form-group">
+                    <label>Windows *</label>
+                    <input type="number" name="windows" required min="0">
+                </div>
+
+                <div class="form-group">
+                    <label>CCTV Cameras *</label>
+                    <input type="number" name="cctvs" required min="0">
+                </div>
+
+                <div class="form-group">
+                    <label>Projector *</label>
+                    <select name="projector" required>
+                        <option value="true">Available</option>
+                        <option value="false">Not Available</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="secondary-button" id="cancelEditModal">Cancel</button>
+                <button type="submit" class="primary-button" id="updateRoomButton">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+    <script src="script.js"></script>
+
+</body>
+</html>
