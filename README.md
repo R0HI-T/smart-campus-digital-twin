@@ -38,4 +38,5 @@ Currently under development. Additional campus management features are planned.
 5. Open `http://localhost:8080` in your browser.
 
 ## Author
+Kshirsagar Rohit
 B.Tech Information Technology Student | 2027
