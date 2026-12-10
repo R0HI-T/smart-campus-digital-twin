@@ -117,9 +117,44 @@ class Room {
         this.roomNo = roomNo;
         setLights(lights);
         setFans(fans);
-        this.door = door;
-        this.window = window;
+        setDoors(door);
+        setWindows(window);
         setCctvs(cctv);
+    }
+
+    static String lightsError(Integer lights) {
+        if (lights == null || lights <= 0) {
+            return "Lights must be greater than 0";
+        }
+        return null;
+    }
+
+    static String fansError(Integer fans) {
+        if (fans == null || fans < 1 || fans > 9) {
+            return "Fans must be between 1 and 9";
+        }
+        return null;
+    }
+
+    static String cctvError(Integer cctv) {
+        if (cctv == null || cctv < 1 || cctv > 7) {
+            return "CCTV must be between 1 and 7";
+        }
+        return null;
+    }
+
+    static String doorsError(Integer doors) {
+        if (doors == null || doors < 0) {
+            return "Doors must be zero or greater";
+        }
+        return null;
+    }
+
+    static String windowsError(Integer windows) {
+        if (windows == null || windows < 0) {
+            return "Windows must be zero or greater";
+        }
+        return null;
     }
 
     public int getRoomNos() {
@@ -147,27 +182,43 @@ class Room {
     }
 
     public void setLights(int lights) {
-        if (lights > 0) {
-            this.lights = lights;
-        } else {
-            System.out.println("Enter valid lights for room " + roomNo);
+        String error = lightsError(lights);
+        if (error != null) {
+            throw new IllegalArgumentException(error);
         }
+        this.lights = lights;
     }
 
     public void setFans(int fans) {
-        if (fans > 0 && fans < 10) {
-            this.fans = fans;
-        } else {
-            System.out.println("Enter valid fans");
+        String error = fansError(fans);
+        if (error != null) {
+            throw new IllegalArgumentException(error);
         }
+        this.fans = fans;
+    }
+
+    public void setDoors(int doors) {
+        String error = doorsError(doors);
+        if (error != null) {
+            throw new IllegalArgumentException(error);
+        }
+        this.door = doors;
+    }
+
+    public void setWindows(int windows) {
+        String error = windowsError(windows);
+        if (error != null) {
+            throw new IllegalArgumentException(error);
+        }
+        this.window = windows;
     }
 
     public void setCctvs(int cctv) {
-        if (cctv > 0 && cctv < 8) {
-            this.cctv = cctv;
-        } else {
-            System.out.println("Enter valid CCTV");
+        String error = cctvError(cctv);
+        if (error != null) {
+            throw new IllegalArgumentException(error);
         }
+        this.cctv = cctv;
     }
 
     public void display() {
@@ -215,35 +266,70 @@ class Classroom extends Room {
         return projector;
     }
 
-    public void setCapacityOfStudents(int capacity) {
-    if (capacity > 0 && capacity <= 100) {
-        this.capacityOfStudents = capacity;
-    } else {
-        System.out.println("Enter capacity between 1 and 100");
+    static String capacityError(Integer capacity) {
+        if (capacity == null || capacity < 1 || capacity > 100) {
+            return "Capacity must be between 1 and 100";
+        }
+        return null;
     }
-}
+
+    static String classNameError(String className) {
+        if (className == null || className.trim().isEmpty()) {
+            return "Class name is required";
+        }
+        if (className.trim().length() > 50) {
+            return "Class name must be at most 50 characters";
+        }
+        return null;
+    }
+
+    static String normalizedTeachingBoard(String teachingBoard) {
+        if (teachingBoard == null) {
+            return null;
+        }
+        String trimmed = teachingBoard.trim();
+        if (trimmed.equalsIgnoreCase("black board")) {
+            return "Black Board";
+        }
+        if (trimmed.equalsIgnoreCase("white board")) {
+            return "White Board";
+        }
+        if (trimmed.equalsIgnoreCase("smart board")) {
+            return "Smart Board";
+        }
+        return null;
+    }
+
+    static String teachingBoardError(String teachingBoard) {
+        if (normalizedTeachingBoard(teachingBoard) == null) {
+            return "Teaching board must be Black Board, White Board, or Smart Board";
+        }
+        return null;
+    }
+
+    public void setCapacityOfStudents(int capacity) {
+        String error = capacityError(capacity);
+        if (error != null) {
+            throw new IllegalArgumentException(error);
+        }
+        this.capacityOfStudents = capacity;
+    }
 
     public void setClassNames(String className) {
-    if (className != null &&
-        !className.trim().isEmpty() &&
-        className.length() <= 50) {
-
-        this.className = className;
-    } else {
-        System.out.println("Enter valid class name");
+        String error = classNameError(className);
+        if (error != null) {
+            throw new IllegalArgumentException(error);
+        }
+        this.className = className.trim();
     }
-}
 
     public void setTeachingBoards(String teachingBoard) {
-        if (teachingBoard != null &&
-            (teachingBoard.equalsIgnoreCase("black Board") ||
-             teachingBoard.equalsIgnoreCase("white Board") ||
-             teachingBoard.equalsIgnoreCase("smart Board"))) {
-
-            this.teachingBoard = teachingBoard;
-        } else {
-            System.out.println("Enter valid teaching board");
+        String normalized = normalizedTeachingBoard(teachingBoard);
+        if (normalized == null) {
+            throw new IllegalArgumentException(
+                    "Teaching board must be Black Board, White Board, or Smart Board");
         }
+        this.teachingBoard = normalized;
     }
 
     public void setProjectores(boolean projector) {

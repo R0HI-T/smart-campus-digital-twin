@@ -3,10 +3,132 @@
 
 let allRooms = [];
 
+const TEACHING_BOARDS = ["Black Board", "White Board", "Smart Board"];
+
+function escapeHtml(value) {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function floorName(floor) {
+    const floorNumber = Number(floor);
+
+    if (floorNumber === 0) {
+        return "Ground Floor";
+    }
+    if (floorNumber === 1) {
+        return "First Floor";
+    }
+    if (floorNumber === 2) {
+        return "Second Floor";
+    }
+    return "Floor " + floorNumber;
+}
+
+function hasOption(select, value) {
+    return Array.from(select.options).some(option => option.value === value);
+}
+
+function wholeNumber(value) {
+    return Number.isInteger(value);
+}
+
+function classroomFieldErrors(data, requireRoomNo) {
+    const errors = [];
+
+    if (requireRoomNo && (!wholeNumber(data.roomNo) || data.roomNo < 1)) {
+        errors.push("Room number must be 1 or greater");
+    }
+    if (!wholeNumber(data.lights) || data.lights <= 0) {
+        errors.push("Lights must be greater than 0");
+    }
+    if (!wholeNumber(data.fans) || data.fans < 1 || data.fans > 9) {
+        errors.push("Fans must be between 1 and 9");
+    }
+    if (!wholeNumber(data.doors) || data.doors < 0) {
+        errors.push("Doors must be zero or greater");
+    }
+    if (!wholeNumber(data.windows) || data.windows < 0) {
+        errors.push("Windows must be zero or greater");
+    }
+    if (!wholeNumber(data.cctvs) || data.cctvs < 1 || data.cctvs > 7) {
+        errors.push("CCTV must be between 1 and 7");
+    }
+    if (!wholeNumber(data.capacity) || data.capacity < 1 || data.capacity > 100) {
+        errors.push("Capacity must be between 1 and 100");
+    }
+    if (!data.className) {
+        errors.push("Class name is required");
+    } else if (data.className.length > 50) {
+        errors.push("Class name must be at most 50 characters");
+    }
+    if (!TEACHING_BOARDS.includes(data.teachingBoard)) {
+        errors.push("Teaching board must be Black Board, White Board, or Smart Board");
+    }
+    if (typeof data.projector !== "boolean") {
+        errors.push("Projector is required");
+    }
+
+    return errors;
+}
+
+function showFormError(element, messages) {
+    const text = Array.isArray(messages)
+        ? messages.filter(Boolean).join("\n")
+        : String(messages || "Request failed");
+
+    element.textContent = text;
+    element.hidden = text.length === 0;
+}
+
+function clearFormError(element) {
+    element.textContent = "";
+    element.hidden = true;
+}
+
+async function readResponseBody(response) {
+    const text = await response.text();
+
+    if (!text) {
+        return {};
+    }
+
+    try {
+        return JSON.parse(text);
+    } catch (error) {
+        return { message: text };
+    }
+}
+
+function responseErrorText(body) {
+    if (body && body.errors && typeof body.errors === "object") {
+        const messages = Object.values(body.errors).filter(Boolean);
+        if (messages.length > 0) {
+            return messages.join("\n");
+        }
+    }
+    if (body && body.message) {
+        return body.message;
+    }
+    return "Request failed. Please check the entered values.";
+}
+
 // Load room records from Spring Boot backend
 async function loadRooms() {
 
     const tableBody = document.getElementById("roomsTableBody");
+    const searchInput = document.getElementById("searchInput");
+    const typeFilter = document.getElementById("roomTypeFilter");
+    const buildingFilter = document.getElementById("buildingFilter");
+    const floorFilter = document.getElementById("floorFilter");
+    const previousSearch = searchInput.value;
+    const previousType = typeFilter.value;
+    const previousBuilding = buildingFilter.value;
+    const previousFloor = floorFilter.value;
 
     try {
 
@@ -19,9 +141,21 @@ async function loadRooms() {
         allRooms = await response.json();
 
         updateSummary();
-populateBuildingFilter();
-populateFloorFilter();
-displayRooms(allRooms);
+        populateBuildingFilter();
+
+        if (hasOption(buildingFilter, previousBuilding)) {
+            buildingFilter.value = previousBuilding;
+        }
+
+        populateFloorFilter();
+
+        if (hasOption(floorFilter, previousFloor)) {
+            floorFilter.value = previousFloor;
+        }
+
+        searchInput.value = previousSearch;
+        typeFilter.value = previousType;
+        filterRooms();
 
     } catch (error) {
 
@@ -29,7 +163,7 @@ displayRooms(allRooms);
 
         tableBody.innerHTML = `
             <tr>
-                <td colspan="8" class="loading-message">
+                <td colspan="9" class="loading-message">
                     Unable to load campus records. Please check the server.
                 </td>
             </tr>
@@ -127,15 +261,7 @@ function populateFloorFilter() {
 
         option.value = floor;
 
-        const floorName = floor === 0
-            ? "Ground Floor"
-            : floor === 1
-                ? "First Floor"
-                : floor === 2
-                    ? "Second Floor"
-                    : `Floor ${floor}`;
-
-        option.textContent = floorName;
+        option.textContent = floorName(floor);
 
         floorFilter.appendChild(option);
     });
@@ -160,7 +286,7 @@ function displayRooms(rooms) {
 
         tableBody.innerHTML = `
             <tr>
-                <td colspan="8" class="loading-message">
+                <td colspan="9" class="loading-message">
                     No matching rooms found.
                 </td>
             </tr>
@@ -181,21 +307,23 @@ function displayRooms(rooms) {
 
         const row = document.createElement("tr");
 
+        const roomNo = Number(room.roomNo);
+
         row.innerHTML = `
-            <td><strong>${room.roomNo}</strong></td>
-            <td>${room.type}: ${name}</td>
-            <td>${room.building}</td>
-            <td>${room.floorNo}</td>
-            <td>${room.capacity}</td>
-            <td>${room.lights}</td>
-            <td>${room.fans}</td>
-            <td>${projector}</td>
+            <td><strong>${escapeHtml(roomNo)}</strong></td>
+            <td>${escapeHtml(room.type)}: ${escapeHtml(name)}</td>
+            <td>${escapeHtml(room.building)}</td>
+            <td>${escapeHtml(floorName(room.floorNo))}</td>
+            <td>${escapeHtml(room.capacity)}</td>
+            <td>${escapeHtml(room.lights)}</td>
+            <td>${escapeHtml(room.fans)}</td>
+            <td>${escapeHtml(projector)}</td>
             <td>
-    <button class="edit-button" onclick="editRoom(${room.roomNo})">
+    <button class="edit-button" onclick="editRoom(${roomNo})">
         Edit
     </button>
 
-    <button class="delete-button" onclick="deleteRoom(${room.roomNo})">
+    <button class="delete-button" onclick="deleteRoom(${roomNo})">
         Delete
     </button>
 </td>
@@ -280,14 +408,17 @@ loadRooms();
 
 const roomModal = document.getElementById("roomModal");
 const roomForm = document.getElementById("roomForm");
+const roomFormError = document.getElementById("roomFormError");
 
 function openRoomModal() {
+    clearFormError(roomFormError);
     roomModal.classList.add("show");
 }
 
 function closeRoomModal() {
     roomModal.classList.remove("show");
     roomForm.reset();
+    clearFormError(roomFormError);
 }
 
 document.getElementById("addRoomButton")
@@ -321,10 +452,18 @@ roomForm.addEventListener("submit", async function (event) {
     };
 
     const saveButton = document.getElementById("saveRoomButton");
+    const fieldErrors = classroomFieldErrors(roomData, true);
 
-    // Basic duplicate room check
+    clearFormError(roomFormError);
+
+    if (fieldErrors.length > 0) {
+        showFormError(roomFormError, fieldErrors);
+        return;
+    }
+
     if (allRooms.some(room => room.roomNo === roomData.roomNo)) {
-        alert("This room number already exists.");
+        showFormError(roomFormError,
+            "Room number " + roomData.roomNo + " already exists");
         return;
     }
 
@@ -341,13 +480,14 @@ roomForm.addEventListener("submit", async function (event) {
             body: JSON.stringify(roomData)
         });
 
+        const body = await readResponseBody(response);
+
         if (!response.ok) {
-            throw new Error("Failed to save classroom");
+            showFormError(roomFormError, responseErrorText(body));
+            return;
         }
 
-        const message = await response.text();
-
-        alert(message);
+        alert(body.message || "Classroom added successfully");
 
         closeRoomModal();
 
@@ -357,7 +497,8 @@ roomForm.addEventListener("submit", async function (event) {
     } catch (error) {
 
         console.error(error);
-        alert("Unable to save classroom. Please check the server.");
+        showFormError(roomFormError,
+            "Unable to save classroom. Please check the server.");
 
     } finally {
 
@@ -382,13 +523,14 @@ async function deleteRoom(roomNo) {
             method: "DELETE"
         });
 
+        const body = await readResponseBody(response);
+
         if (!response.ok) {
-            throw new Error("Failed to delete room");
+            alert(responseErrorText(body));
+            return;
         }
 
-        const message = await response.text();
-
-        alert(message);
+        alert(body.message || "Room deleted successfully");
 
         await loadRooms();
 
@@ -403,6 +545,7 @@ async function deleteRoom(roomNo) {
 
 const editRoomModal = document.getElementById("editRoomModal");
 const editRoomForm = document.getElementById("editRoomForm");
+const editRoomFormError = document.getElementById("editRoomFormError");
 
 // Open modal and load existing room details
 function editRoom(roomNo) {
@@ -430,6 +573,7 @@ function editRoom(roomNo) {
     editRoomForm.elements["cctvs"].value = room.cctvs;
     editRoomForm.elements["projector"].value = String(room.projector);
 
+    clearFormError(editRoomFormError);
     editRoomModal.classList.add("show");
 }
 
@@ -437,6 +581,7 @@ function editRoom(roomNo) {
 function closeEditRoomModal() {
     editRoomModal.classList.remove("show");
     editRoomForm.reset();
+    clearFormError(editRoomFormError);
 }
 
 document.getElementById("closeEditModal")
@@ -468,6 +613,14 @@ editRoomForm.addEventListener("submit", async function (event) {
     };
 
     const updateButton = document.getElementById("updateRoomButton");
+    const fieldErrors = classroomFieldErrors(updatedData, false);
+
+    clearFormError(editRoomFormError);
+
+    if (fieldErrors.length > 0) {
+        showFormError(editRoomFormError, fieldErrors);
+        return;
+    }
 
     updateButton.disabled = true;
     updateButton.textContent = "Updating...";
@@ -482,13 +635,14 @@ editRoomForm.addEventListener("submit", async function (event) {
             body: JSON.stringify(updatedData)
         });
 
+        const body = await readResponseBody(response);
+
         if (!response.ok) {
-            throw new Error("Failed to update classroom");
+            showFormError(editRoomFormError, responseErrorText(body));
+            return;
         }
 
-        const message = await response.text();
-
-        alert(message);
+        alert(body.message || "Classroom updated successfully");
 
         closeEditRoomModal();
 
@@ -497,7 +651,8 @@ editRoomForm.addEventListener("submit", async function (event) {
     } catch (error) {
 
         console.error(error);
-        alert("Unable to update classroom. Please check the server.");
+        showFormError(editRoomFormError,
+            "Unable to update classroom. Please check the server.");
 
     } finally {
 

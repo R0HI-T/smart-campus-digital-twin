@@ -196,7 +196,7 @@
 
                             <tbody id="roomsTableBody">
                                 <tr>
-                                    <td colspan="8" class="loading-message">
+                                    <td colspan="9" class="loading-message">
                                         Loading campus records...
                                     </td>
                                 </tr>
@@ -236,21 +236,23 @@
 
         <form id="roomForm">
 
+            <p class="form-error" id="roomFormError" hidden></p>
+
             <div class="form-grid">
 
                 <div class="form-group">
                     <label>Room Number *</label>
-                    <input type="number" name="roomNo" required min="1">
+                    <input type="number" name="roomNo" required min="1" step="1">
                 </div>
 
                 <div class="form-group">
                     <label>Capacity *</label>
-                    <input type="number" name="capacity" required min="1">
+                    <input type="number" name="capacity" required min="1" max="100" step="1">
                 </div>
 
                 <div class="form-group">
                     <label>Class Name *</label>
-                    <input type="text" name="className" required>
+                    <input type="text" name="className" required maxlength="50">
                 </div>
 
                 <div class="form-group">
@@ -264,27 +266,27 @@
 
                 <div class="form-group">
                     <label>Lights *</label>
-                    <input type="number" name="lights" required min="1">
+                    <input type="number" name="lights" required min="1" step="1">
                 </div>
 
                 <div class="form-group">
                     <label>Fans *</label>
-                    <input type="number" name="fans" required min="0">
+                    <input type="number" name="fans" required min="1" max="9" step="1">
                 </div>
 
                 <div class="form-group">
                     <label>Doors *</label>
-                    <input type="number" name="doors" required min="0">
+                    <input type="number" name="doors" required min="0" step="1">
                 </div>
 
                 <div class="form-group">
                     <label>Windows *</label>
-                    <input type="number" name="windows" required min="0">
+                    <input type="number" name="windows" required min="0" step="1">
                 </div>
 
                 <div class="form-group">
                     <label>CCTV Cameras *</label>
-                    <input type="number" name="cctvs" required min="0">
+                    <input type="number" name="cctvs" required min="1" max="7" step="1">
                 </div>
 
                 <div class="form-group">
@@ -327,6 +329,7 @@
         </div>
 
         <form id="editRoomForm">
+            <p class="form-error" id="editRoomFormError" hidden></p>
             <div class="form-grid">
                 <div class="form-group">
                     <label>Room Number</label>
@@ -335,12 +338,12 @@
 
                 <div class="form-group">
                     <label>Capacity *</label>
-                    <input type="number" name="capacity" required min="1" max="100">
+                    <input type="number" name="capacity" required min="1" max="100" step="1">
                 </div>
 
                 <div class="form-group">
                     <label>Class Name *</label>
-                    <input type="text" name="className" required>
+                    <input type="text" name="className" required maxlength="50">
                 </div>
 
                 <div class="form-group">
@@ -354,27 +357,27 @@
 
                 <div class="form-group">
                     <label>Lights *</label>
-                    <input type="number" name="lights" required min="1">
+                    <input type="number" name="lights" required min="1" step="1">
                 </div>
 
                 <div class="form-group">
                     <label>Fans *</label>
-                    <input type="number" name="fans" required min="0">
+                    <input type="number" name="fans" required min="1" max="9" step="1">
                 </div>
 
                 <div class="form-group">
                     <label>Doors *</label>
-                    <input type="number" name="doors" required min="0">
+                    <input type="number" name="doors" required min="0" step="1">
                 </div>
 
                 <div class="form-group">
                     <label>Windows *</label>
-                    <input type="number" name="windows" required min="0">
+                    <input type="number" name="windows" required min="0" step="1">
                 </div>
 
                 <div class="form-group">
                     <label>CCTV Cameras *</label>
-                    <input type="number" name="cctvs" required min="0">
+                    <input type="number" name="cctvs" required min="1" max="7" step="1">
                 </div>
 
                 <div class="form-group">
