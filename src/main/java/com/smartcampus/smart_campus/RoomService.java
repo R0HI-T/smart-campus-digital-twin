@@ -76,9 +76,16 @@ public class RoomService {
                     RoomApiException.Code.UNSUPPORTED_OPERATION,
                     "Only classrooms can be updated.");
         }
+        if (classroom.getRoomNo() != request.roomNo()
+                && roomRepository.existsByRoomNoAndIdNot(request.roomNo(), classroom.getId())) {
+            throw new RoomApiException(
+                    RoomApiException.Code.DUPLICATE_ROOM_NUMBER,
+                    "Room " + request.roomNo() + " already exists.");
+        }
 
         applyRequest(classroom, request);
-        roomRepository.save(classroom);
+        classroom.setRoomNo(request.roomNo());
+        roomRepository.saveAndFlush(classroom);
     }
 
     @Transactional

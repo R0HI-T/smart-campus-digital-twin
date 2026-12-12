@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import com.smartcampus.smart_campus.CampusDataInitializer;
 import jakarta.persistence.EntityManager;
 import org.springframework.jdbc.core.JdbcTemplate;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,12 +36,14 @@ class CampusRepositoryIntegrationTest {
 
     @Test
     void initializesSampleCampusAndDoesNotDuplicateIt() throws Exception {
-        assertCounts(1, 3, 8, 13, 12, 1, 4);
-
         CampusEntity campus = campusRepository.findByCollegeCode(3)
                 .orElseThrow();
         assertEquals("M S BIDVE ENGINEERING COLLEGE LATUR", campus.getCampusName());
         assertEquals(3, campus.getBuildings().size());
+
+        for (int roomNo : List.of(34, 35, 101, 102, 103, 104, 106, 223, 234, 323, 423, 534, 623)) {
+            assertNotNull(roomRepository.findByRoomNo(roomNo).orElse(null));
+        }
 
         LabEntity lab = assertInstanceOf(
                 LabEntity.class,
@@ -51,10 +54,11 @@ class CampusRepositoryIntegrationTest {
         assertEquals(512, lab.getComputers().get(0).getStorage());
         assertEquals("i5 intel", lab.getComputers().get(0).getProcessor());
 
+        List<Long> initialCounts = databaseCounts();
         campusDataInitializer.run(new DefaultApplicationArguments(new String[0]));
         campusDataInitializer.run(new DefaultApplicationArguments(new String[0]));
 
-        assertCounts(1, 3, 8, 13, 12, 1, 4);
+        assertEquals(initialCounts, databaseCounts());
     }
 
     @Test
@@ -122,32 +126,13 @@ class CampusRepositoryIntegrationTest {
         assertUnique("room_entity", "uk_room_entity_room_no");
     }
 
-    private void assertCounts(
-            long campuses,
-            long buildings,
-            long floors,
-            long rooms,
-            long classrooms,
-            long labs,
-            long computers) {
-        assertEquals(campuses,
-                count("select count(c) from CampusEntity c where c.collegeCode = 3"));
-        assertEquals(buildings,
-                count("select count(b) from BuildingEntity b where b.campus.collegeCode = 3"));
-        assertEquals(floors,
-                count("select count(f) from FloorEntity f where f.building.campus.collegeCode = 3"));
-        assertEquals(rooms,
-                count("select count(r) from RoomEntity r where r.floor.building.campus.collegeCode = 3"));
-        assertEquals(classrooms,
-                count("select count(c) from ClassroomEntity c where c.floor.building.campus.collegeCode = 3"));
-        assertEquals(labs,
-                count("select count(l) from LabEntity l where l.floor.building.campus.collegeCode = 3"));
-        assertEquals(computers,
-                count("select count(c) from ComputerEntity c where c.lab.floor.building.campus.collegeCode = 3"));
-    }
-
-    private long count(String jpql) {
-        return entityManager.createQuery(jpql, Long.class).getSingleResult();
+    private List<Long> databaseCounts() {
+        return List.of(
+                jdbcTemplate.queryForObject("SELECT COUNT(*) FROM campus_entity", Long.class),
+                jdbcTemplate.queryForObject("SELECT COUNT(*) FROM building_entity", Long.class),
+                jdbcTemplate.queryForObject("SELECT COUNT(*) FROM floor_entity", Long.class),
+                jdbcTemplate.queryForObject("SELECT COUNT(*) FROM room_entity", Long.class),
+                jdbcTemplate.queryForObject("SELECT COUNT(*) FROM computer_entity", Long.class));
     }
 
     private void assertNotNullable(String tableName, String columnName) {

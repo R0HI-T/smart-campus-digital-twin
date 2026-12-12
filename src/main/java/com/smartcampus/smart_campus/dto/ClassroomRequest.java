@@ -9,7 +9,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.groups.Default;
 
 public record ClassroomRequest(
-        @NotNull(groups = Create.class) @Positive(groups = {Default.class, Create.class}) Integer roomNo,
+        @NotNull(groups = {Create.class, Update.class})
+        @Positive(groups = {Default.class, Create.class, Update.class}) Integer roomNo,
         @NotNull @Positive Integer capacity,
         @NotBlank @Size(max = 50) String className,
         @NotBlank @Pattern(regexp = "(?i)black board|white board|smart board") String teachingBoard,
@@ -22,5 +23,8 @@ public record ClassroomRequest(
         @Positive(groups = Create.class) Long floorId) {
 
     public interface Create extends Default {
+    }
+
+    public interface Update extends Default {
     }
 }

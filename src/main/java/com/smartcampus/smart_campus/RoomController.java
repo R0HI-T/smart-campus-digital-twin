@@ -1,7 +1,6 @@
 package com.smartcampus.smart_campus;
 
 import com.smartcampus.smart_campus.dto.ClassroomRequest;
-import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -46,8 +45,8 @@ public class RoomController {
     @PutMapping("/api/rooms/{roomNo}")
     public ResponseEntity<String> updateRoom(
             @PathVariable int roomNo,
-            @Valid @RequestBody ClassroomRequest request) {
+            @Validated(ClassroomRequest.Update.class) @RequestBody ClassroomRequest request) {
         roomService.updateClassroom(roomNo, request);
-        return ResponseEntity.ok("Classroom " + roomNo + " updated successfully!");
+        return ResponseEntity.ok("Classroom " + request.roomNo() + " updated successfully!");
     }
 }

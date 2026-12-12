@@ -420,6 +420,7 @@ function editRoom(roomNo) {
     }
 
     editRoomForm.elements["roomNo"].value = room.roomNo;
+    editRoomForm.elements["originalRoomNo"].value = room.roomNo;
     editRoomForm.elements["capacity"].value = room.capacity;
     editRoomForm.elements["className"].value = room.className;
     editRoomForm.elements["teachingBoard"].value = room.teachingBoard;
@@ -454,8 +455,10 @@ editRoomForm.addEventListener("submit", async function (event) {
     const formData = new FormData(editRoomForm);
 
     const roomNo = Number(formData.get("roomNo"));
+    const originalRoomNo = Number(formData.get("originalRoomNo"));
 
     const updatedData = {
+        roomNo,
         lights: Number(formData.get("lights")),
         fans: Number(formData.get("fans")),
         doors: Number(formData.get("doors")),
@@ -474,7 +477,7 @@ editRoomForm.addEventListener("submit", async function (event) {
 
     try {
 
-        const response = await fetch(`/api/rooms/${roomNo}`, {
+        const response = await fetch(`/api/rooms/${originalRoomNo}`, {
             method: "PUT",
             headers: {
                 "Content-Type": "application/json"
@@ -483,7 +486,16 @@ editRoomForm.addEventListener("submit", async function (event) {
         });
 
         if (!response.ok) {
-            throw new Error("Failed to update classroom");
+            let message = "Unable to update classroom. Please check the server.";
+            try {
+                const errorResponse = await response.json();
+                if (errorResponse.message) {
+                    message = errorResponse.message;
+                }
+            } catch (error) {
+                console.error("Could not read the update error response", error);
+            }
+            throw new Error(message);
         }
 
         const message = await response.text();
@@ -497,7 +509,7 @@ editRoomForm.addEventListener("submit", async function (event) {
     } catch (error) {
 
         console.error(error);
-        alert("Unable to update classroom. Please check the server.");
+        alert(error.message);
 
     } finally {
 

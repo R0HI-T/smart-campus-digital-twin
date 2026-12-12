@@ -126,8 +126,11 @@ class RoomApiIntegrationTest {
 
             mockMvc.perform(put(path)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(requestJson(null, null, 55, "Updated API Classroom")))
-                    .andExpect(status().isOk());
+                            .content(requestJson(roomNo, null, 55, "Updated API Classroom")))
+                    .andExpect(status().isOk())
+                    .andExpect(result -> assertEquals(
+                            "Classroom " + roomNo + " updated successfully!",
+                            result.getResponse().getContentAsString()));
 
             String afterUpdate = mockMvc.perform(get("/api/rooms"))
                     .andExpect(status().isOk())
@@ -148,7 +151,7 @@ class RoomApiIntegrationTest {
 
             MvcResult invalidCapacity = mockMvc.perform(put(path)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(requestJson(null, null, 0, "Invalid Capacity")))
+                            .content(requestJson(roomNo, null, 0, "Invalid Capacity")))
                     .andExpect(status().isBadRequest())
                     .andReturn();
             assertErrorResponse(
@@ -159,7 +162,7 @@ class RoomApiIntegrationTest {
 
             MvcResult missingUpdate = mockMvc.perform(put("/api/rooms/1999999999")
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(requestJson(null, null, 55, "Missing Classroom")))
+                            .content(requestJson(1999999999, null, 55, "Missing Classroom")))
                     .andExpect(status().isNotFound())
                     .andReturn();
             assertErrorResponse(
@@ -170,7 +173,7 @@ class RoomApiIntegrationTest {
 
             MvcResult unsupportedUpdate = mockMvc.perform(put("/api/rooms/106")
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(requestJson(null, null, 55, "Lab Update")))
+                            .content(requestJson(106, null, 55, "Lab Update")))
                     .andExpect(status().isBadRequest())
                     .andReturn();
             assertErrorResponse(
@@ -264,6 +267,131 @@ class RoomApiIntegrationTest {
                 404,
                 "Not Found",
                 "/api/rooms");
+    }
+
+    @Test
+    void roomNumberCanRemainUnchangedDuringUpdate() throws Exception {
+        int roomNo = uniqueRoomNumber();
+        String path = "/api/rooms/" + roomNo;
+        try {
+            createRoom(roomNo);
+
+            mockMvc.perform(put(path)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(requestJson(roomNo, null, 45, "Unchanged Number Classroom")))
+                    .andExpect(status().isOk());
+
+            String rooms = mockMvc.perform(get("/api/rooms"))
+                    .andExpect(status().isOk())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            assertJsonValue(rooms, roomNo, "roomNo", roomNo);
+            assertJsonValue(rooms, roomNo, "className", "Unchanged Number Classroom");
+        } finally {
+            mockMvc.perform(delete(path));
+        }
+    }
+
+    @Test
+    void roomNumberCanBeChangedToAnUnusedNumber() throws Exception {
+        int oldRoomNo = uniqueRoomNumber();
+        int newRoomNo = uniqueRoomNumber();
+        String oldPath = "/api/rooms/" + oldRoomNo;
+        String newPath = "/api/rooms/" + newRoomNo;
+        try {
+            createRoom(oldRoomNo);
+
+            MvcResult update = mockMvc.perform(put(oldPath)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(requestJson(newRoomNo, null, 50, "Changed Number Classroom")))
+                    .andExpect(status().isOk())
+                    .andReturn();
+            assertEquals(
+                    "Classroom " + newRoomNo + " updated successfully!",
+                    update.getResponse().getContentAsString());
+            assertTrue(roomRepository.findByRoomNo(oldRoomNo).isEmpty());
+            assertTrue(roomRepository.findByRoomNo(newRoomNo).isPresent());
+
+            String rooms = mockMvc.perform(get("/api/rooms"))
+                    .andExpect(status().isOk())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            assertJsonValue(rooms, newRoomNo, "roomNo", newRoomNo);
+            assertJsonValue(rooms, newRoomNo, "className", "Changed Number Classroom");
+        } finally {
+            mockMvc.perform(delete(oldPath));
+            mockMvc.perform(delete(newPath));
+        }
+    }
+
+    @Test
+    void roomNumberChangeToOneAlreadyInUseReturnsConflict() throws Exception {
+        int roomNo = uniqueRoomNumber();
+        String path = "/api/rooms/" + roomNo;
+        try {
+            createRoom(roomNo);
+
+            MvcResult result = mockMvc.perform(put(path)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(requestJson(101, null, 50, "Duplicate Number Classroom")))
+                    .andExpect(status().isConflict())
+                    .andReturn();
+            assertErrorResponse(
+                    result.getResponse().getContentAsString(),
+                    409,
+                    "Conflict",
+                    path);
+            assertTrue(roomRepository.findByRoomNo(roomNo).isPresent());
+            assertTrue(roomRepository.findByRoomNo(101).isPresent());
+        } finally {
+            mockMvc.perform(delete(path));
+        }
+    }
+
+    @Test
+    void updateWithNonexistentPathRoomNumberReturnsNotFound() throws Exception {
+        int nonexistentRoomNo = uniqueRoomNumber();
+        int requestedRoomNo = uniqueRoomNumber();
+        String path = "/api/rooms/" + nonexistentRoomNo;
+        MvcResult result = mockMvc.perform(put(path)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson(requestedRoomNo, null, 50, "Missing Source Classroom")))
+                .andExpect(status().isNotFound())
+                .andReturn();
+        assertErrorResponse(
+                result.getResponse().getContentAsString(),
+                404,
+                "Not Found",
+                path);
+        assertTrue(roomRepository.findByRoomNo(requestedRoomNo).isEmpty());
+    }
+
+    @Test
+    void updateRequiresPositiveRoomNumber() throws Exception {
+        String path = "/api/rooms/101";
+        MvcResult missingRoomNumber = mockMvc.perform(put(path)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson(null, null, 50, "Missing New Room Number")))
+                .andExpect(status().isBadRequest())
+                .andReturn();
+        assertErrorResponse(
+                missingRoomNumber.getResponse().getContentAsString(),
+                400,
+                "Bad Request",
+                path);
+
+        MvcResult nonPositiveRoomNumber = mockMvc.perform(put(path)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson(0, null, 50, "Invalid New Room Number")))
+                .andExpect(status().isBadRequest())
+                .andReturn();
+        assertErrorResponse(
+                nonPositiveRoomNumber.getResponse().getContentAsString(),
+                400,
+                "Bad Request",
+                path);
     }
 
     @Test
@@ -361,6 +489,13 @@ class RoomApiIntegrationTest {
             }
         }
         throw new AssertionError("No JSON room entry found for roomNo " + roomNo);
+    }
+
+    private void createRoom(int roomNo) throws Exception {
+        mockMvc.perform(post("/api/rooms")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson(roomNo, null, 40, "Temporary Classroom")))
+                .andExpect(status().isCreated());
     }
 
     private int uniqueRoomNumber() {

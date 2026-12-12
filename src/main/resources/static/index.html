@@ -327,10 +327,11 @@
         </div>
 
         <form id="editRoomForm">
+            <input type="hidden" name="originalRoomNo" id="originalRoomNo">
             <div class="form-grid">
                 <div class="form-group">
                     <label>Room Number</label>
-                    <input type="number" name="roomNo" id="editRoomNo" readonly>
+                    <input type="number" name="roomNo" id="editRoomNo" required min="1">
                 </div>
 
                 <div class="form-group">

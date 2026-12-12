@@ -8,6 +8,8 @@ public interface RoomRepository extends JpaRepository<RoomEntity, Long> {
 
     boolean existsByRoomNo(int roomNo);
 
+    boolean existsByRoomNoAndIdNot(int roomNo, Long id);
+
     Optional<RoomEntity> findByRoomNo(int roomNo);
 
     List<RoomEntity> findAllByOrderByIdAsc();
