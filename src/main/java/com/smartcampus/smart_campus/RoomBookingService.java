@@ -11,7 +11,10 @@ import com.smartcampus.smart_campus.entity.RoomBookingRepository;
 import com.smartcampus.smart_campus.entity.RoomBookingStatus;
 import com.smartcampus.smart_campus.entity.RoomEntity;
 import com.smartcampus.smart_campus.entity.RoomRepository;
+import com.smartcampus.smart_campus.entity.UserAccountEntity;
+import com.smartcampus.smart_campus.entity.UserRole;
 import com.smartcampus.smart_campus.exception.RoomBookingException;
+import com.smartcampus.smart_campus.security.CurrentAccountResolver;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,16 +23,20 @@ public class RoomBookingService {
 
     private final RoomBookingRepository bookingRepository;
     private final RoomRepository roomRepository;
+    private final CurrentAccountResolver currentAccountResolver;
 
     public RoomBookingService(
             RoomBookingRepository bookingRepository,
-            RoomRepository roomRepository) {
+            RoomRepository roomRepository,
+            CurrentAccountResolver currentAccountResolver) {
         this.bookingRepository = bookingRepository;
         this.roomRepository = roomRepository;
+        this.currentAccountResolver = currentAccountResolver;
     }
 
     @Transactional
     public RoomBookingResponse createBooking(RoomBookingRequest request) {
+        UserAccountEntity account = currentAccountResolver.requireCurrentAccount();
         if (!request.startAt().isBefore(request.endAt())) {
             throw new RoomBookingException(
                     RoomBookingException.Code.INVALID_TIME_RANGE,
@@ -59,13 +66,15 @@ public class RoomBookingService {
         booking.setStartAt(request.startAt());
         booking.setEndAt(request.endAt());
         booking.setStatus(RoomBookingStatus.CONFIRMED);
-        booking.setBookedBy(request.bookedBy());
+        booking.setOwner(account);
+        booking.setBookedBy(account.getDisplayName());
         return toResponse(bookingRepository.saveAndFlush(booking));
     }
 
     @Transactional(readOnly = true)
     public RoomBookingResponse getBooking(Long bookingId) {
-        return toResponse(findBooking(bookingId));
+        UserAccountEntity account = currentAccountResolver.requireCurrentAccount();
+        return toResponse(findBooking(bookingId, account));
     }
 
     @Transactional(readOnly = true)
@@ -78,11 +87,19 @@ public class RoomBookingService {
             throw roomNotFound(roomId);
         }
 
+        UserAccountEntity account = currentAccountResolver.requireCurrentAccount();
         List<RoomBookingEntity> bookings = from == null
-                ? bookingRepository.findAllByRoom_IdOrderByStartAtAscIdAsc(roomId)
-                : bookingRepository
-                        .findAllByRoom_IdAndStartAtLessThanAndEndAtGreaterThanOrderByStartAtAscIdAsc(
-                                roomId, to, from);
+                ? (isAdmin(account)
+                        ? bookingRepository.findAllByRoom_IdOrderByStartAtAscIdAsc(roomId)
+                        : bookingRepository.findAllByRoom_IdAndOwner_IdOrderByStartAtAscIdAsc(
+                                roomId, account.getId()))
+                : (isAdmin(account)
+                        ? bookingRepository
+                                .findAllByRoom_IdAndStartAtLessThanAndEndAtGreaterThanOrderByStartAtAscIdAsc(
+                                        roomId, to, from)
+                        : bookingRepository
+                                .findAllByRoom_IdAndOwner_IdAndStartAtLessThanAndEndAtGreaterThanOrderByStartAtAscIdAsc(
+                                        roomId, account.getId(), to, from));
         return bookings.stream().map(this::toResponse).toList();
     }
 
@@ -107,7 +124,10 @@ public class RoomBookingService {
 
     @Transactional
     public RoomBookingResponse cancelBooking(Long bookingId) {
-        RoomBookingEntity booking = findBooking(bookingId);
+        UserAccountEntity account = currentAccountResolver.requireCurrentAccount();
+        RoomBookingEntity booking = bookingRepository.findByIdForUpdate(bookingId)
+                .orElseThrow(this::bookingNotFound);
+        requireOwnerOrAdmin(booking, account);
         if (booking.getStatus() != RoomBookingStatus.CANCELLED) {
             booking.setStatus(RoomBookingStatus.CANCELLED);
             booking = bookingRepository.saveAndFlush(booking);
@@ -119,10 +139,13 @@ public class RoomBookingService {
     public RoomBookingResponse rescheduleBooking(
             Long bookingId,
             RoomBookingRequest request) {
+        UserAccountEntity account = currentAccountResolver.requireCurrentAccount();
         validateRange(request.startAt(), request.endAt());
 
-        Long observedRoomId = bookingRepository.findRoomIdById(bookingId)
-                .orElseThrow(() -> bookingNotFound(bookingId));
+        Long observedRoomId = (isAdmin(account)
+                ? bookingRepository.findRoomIdById(bookingId)
+                : bookingRepository.findRoomIdByIdAndOwner_Id(bookingId, account.getId()))
+                .orElseThrow(this::bookingNotFound);
         List<Long> lockedRoomIds = new ArrayList<>(2);
         lockedRoomIds.add(observedRoomId);
         if (!observedRoomId.equals(request.roomId())) {
@@ -143,7 +166,8 @@ public class RoomBookingService {
         }
 
         RoomBookingEntity booking = bookingRepository.findByIdForUpdate(bookingId)
-                .orElseThrow(() -> bookingNotFound(bookingId));
+                .orElseThrow(this::bookingNotFound);
+        requireOwnerOrAdmin(booking, account);
         if (booking.getStatus() != RoomBookingStatus.CONFIRMED) {
             throw new RoomBookingException(
                     RoomBookingException.Code.BOOKING_NOT_RESCHEDULABLE,
@@ -173,13 +197,28 @@ public class RoomBookingService {
         booking.setTitle(request.title());
         booking.setStartAt(request.startAt());
         booking.setEndAt(request.endAt());
-        booking.setBookedBy(request.bookedBy());
         return toResponse(bookingRepository.saveAndFlush(booking));
     }
 
-    private RoomBookingEntity findBooking(Long bookingId) {
-        return bookingRepository.findById(bookingId)
-                .orElseThrow(() -> bookingNotFound(bookingId));
+    private RoomBookingEntity findBooking(Long bookingId, UserAccountEntity account) {
+        return (isAdmin(account)
+                ? bookingRepository.findById(bookingId)
+                : bookingRepository.findByIdAndOwner_Id(bookingId, account.getId()))
+                .orElseThrow(this::bookingNotFound);
+    }
+
+    private boolean isAdmin(UserAccountEntity account) {
+        return account.getRole() == UserRole.ADMIN;
+    }
+
+    private void requireOwnerOrAdmin(
+            RoomBookingEntity booking,
+            UserAccountEntity account) {
+        if (!isAdmin(account)
+                && (booking.getOwner() == null
+                        || !booking.getOwner().getId().equals(account.getId()))) {
+            throw bookingNotFound();
+        }
     }
 
     private void validateOptionalRange(Instant from, Instant to) {
@@ -207,10 +246,10 @@ public class RoomBookingService {
                 "Room " + roomId + " was not found.");
     }
 
-    private RoomBookingException bookingNotFound(Long bookingId) {
+    private RoomBookingException bookingNotFound() {
         return new RoomBookingException(
                 RoomBookingException.Code.BOOKING_NOT_FOUND,
-                "Booking " + bookingId + " was not found.");
+                "The requested booking was not found.");
     }
 
     private RoomBookingResponse toResponse(RoomBookingEntity booking) {

@@ -267,8 +267,8 @@ class AuthenticationIntegrationTest {
                     .andExpect(status().isOk());
             mockMvc.perform(get("/api/bookings/{id}", 987654321L)
                             .header("Authorization", "Bearer " + token))
-                    .andExpect(status().isForbidden())
-                    .andExpect(jsonPath("$.message").value("Access is denied."));
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.error").value("Not Found"));
             Long seededLabId = roomRepository.findByRoomNo(106).orElseThrow().getId();
             mockMvc.perform(get("/api/labs/{labId}/equipment", seededLabId)
                             .header("Authorization", "Bearer " + token))

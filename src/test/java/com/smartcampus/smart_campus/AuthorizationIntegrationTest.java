@@ -201,25 +201,25 @@ class AuthorizationIntegrationTest {
                 () -> post("/api/bookings")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(BOOKING_REQUEST),
-                ADMIN_ONLY));
+                ALL_ROLES));
         endpoints.add(new EndpointCase(
                 "view booking",
                 () -> get("/api/bookings/1"),
-                ADMIN_ONLY));
+                ALL_ROLES));
         endpoints.add(new EndpointCase(
                 "cancel booking",
                 () -> post("/api/bookings/1/cancel"),
-                ADMIN_ONLY));
+                ALL_ROLES));
         endpoints.add(new EndpointCase(
                 "reschedule booking",
                 () -> put("/api/bookings/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(BOOKING_REQUEST),
-                ADMIN_ONLY));
+                ALL_ROLES));
         endpoints.add(new EndpointCase(
                 "view room booking history",
                 () -> get("/api/rooms/1/bookings"),
-                ADMIN_ONLY));
+                ALL_ROLES));
         endpoints.add(new EndpointCase(
                 "check room availability",
                 () -> get("/api/rooms/1/availability")

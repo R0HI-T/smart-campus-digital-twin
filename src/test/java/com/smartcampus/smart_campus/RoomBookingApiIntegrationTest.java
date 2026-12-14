@@ -15,6 +15,7 @@ import com.smartcampus.smart_campus.entity.RoomBookingStatus;
 import com.smartcampus.smart_campus.entity.RoomRepository;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +52,11 @@ class RoomBookingApiIntegrationTest {
         mockMvc = AuthenticatedMockMvc.build(webApplicationContext);
     }
 
+    @AfterEach
+    void cleanUpAuthenticationAccount() {
+        AuthenticatedMockMvc.cleanup(webApplicationContext);
+    }
+
     @Test
     void createsRetrievesAndIdempotentlyCancelsBooking() throws Exception {
         RoomFixture room = createRoom();
@@ -68,7 +74,7 @@ class RoomBookingApiIntegrationTest {
                     .andExpect(jsonPath("$.roomId").value(room.roomId()))
                     .andExpect(jsonPath("$.title").value("Database systems"))
                     .andExpect(jsonPath("$.status").value("CONFIRMED"))
-                    .andExpect(jsonPath("$.bookedBy").value("student-42"))
+                    .andExpect(jsonPath("$.bookedBy").value("Authenticated Integration Admin"))
                     .andReturn();
 
             String createdBody = created.getResponse().getContentAsString();

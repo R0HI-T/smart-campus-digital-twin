@@ -30,7 +30,10 @@ import org.hibernate.annotations.Check;
                         columnList = "room_id, booking_status, start_at, end_at"),
                 @Index(
                         name = "idx_room_booking_status_start",
-                        columnList = "booking_status, start_at")
+                        columnList = "booking_status, start_at"),
+                @Index(
+                        name = "idx_room_booking_owner_room_start",
+                        columnList = "user_id, room_id, start_at")
         })
 @Check(
         name = "ck_room_booking_time_range",
@@ -48,6 +51,13 @@ public class RoomBookingEntity {
             nullable = false,
             foreignKey = @ForeignKey(name = "fk_room_booking_room"))
     private RoomEntity room;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(
+            name = "user_id",
+            nullable = true,
+            foreignKey = @ForeignKey(name = "fk_room_booking_user"))
+    private UserAccountEntity owner;
 
     @NotBlank
     @Size(max = 120)
@@ -67,8 +77,8 @@ public class RoomBookingEntity {
     @Column(name = "booking_status", nullable = false, length = 16)
     private RoomBookingStatus status;
 
-    @Size(max = 100)
-    @Column(name = "booked_by", length = 100)
+    @Size(max = 120)
+    @Column(name = "booked_by", length = 120)
     private String bookedBy;
 
     @NotNull
@@ -106,6 +116,14 @@ public class RoomBookingEntity {
 
     public void setRoom(RoomEntity room) {
         this.room = room;
+    }
+
+    public UserAccountEntity getOwner() {
+        return owner;
+    }
+
+    public void setOwner(UserAccountEntity owner) {
+        this.owner = owner;
     }
 
     public String getTitle() {

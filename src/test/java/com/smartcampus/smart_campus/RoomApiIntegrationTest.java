@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,6 +68,11 @@ class RoomApiIntegrationTest {
     @BeforeEach
     void setUp() {
         mockMvc = AuthenticatedMockMvc.build(webApplicationContext);
+    }
+
+    @AfterEach
+    void cleanUpAuthenticationAccount() {
+        AuthenticatedMockMvc.cleanup(webApplicationContext);
     }
 
     @Test

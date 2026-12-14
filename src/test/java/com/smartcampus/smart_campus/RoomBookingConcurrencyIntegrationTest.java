@@ -15,6 +15,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -43,6 +44,11 @@ class RoomBookingConcurrencyIntegrationTest {
         transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
+    @AfterEach
+    void cleanUpAuthenticationAccount() {
+        AuthenticatedMockMvc.cleanup(webApplicationContext);
+    }
+
     @Test
     void simultaneousOverlappingRequestsCreateOnlyOneConfirmedBooking() throws Exception {
         Long roomId = createRoom();
@@ -68,8 +74,14 @@ class RoomBookingConcurrencyIntegrationTest {
                     first.get(20, TimeUnit.SECONDS),
                     second.get(20, TimeUnit.SECONDS));
 
-            assertEquals(1, responses.stream().filter(status -> status == 201).count());
-            assertEquals(1, responses.stream().filter(status -> status == 409).count());
+            assertEquals(
+                    1,
+                    responses.stream().filter(status -> status == 201).count(),
+                    "Concurrent request statuses: " + responses);
+            assertEquals(
+                    1,
+                    responses.stream().filter(status -> status == 409).count(),
+                    "Concurrent request statuses: " + responses);
             assertEquals(
                     1,
                     bookingRepository.findAllByRoom_IdAndStatusOrderByStartAtAscIdAsc(

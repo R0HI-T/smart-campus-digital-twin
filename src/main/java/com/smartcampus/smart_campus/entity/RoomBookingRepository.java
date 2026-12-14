@@ -13,11 +13,26 @@ public interface RoomBookingRepository extends JpaRepository<RoomBookingEntity, 
 
     List<RoomBookingEntity> findAllByRoom_IdOrderByStartAtAscIdAsc(Long roomId);
 
+    List<RoomBookingEntity> findAllByRoom_IdAndOwner_IdOrderByStartAtAscIdAsc(
+            Long roomId,
+            Long ownerId);
+
     List<RoomBookingEntity>
             findAllByRoom_IdAndStartAtLessThanAndEndAtGreaterThanOrderByStartAtAscIdAsc(
                     Long roomId,
                     Instant to,
                     Instant from);
+
+    List<RoomBookingEntity>
+            findAllByRoom_IdAndOwner_IdAndStartAtLessThanAndEndAtGreaterThanOrderByStartAtAscIdAsc(
+                    Long roomId,
+                    Long ownerId,
+                    Instant to,
+                    Instant from);
+
+    List<RoomBookingEntity> findAllByOwner_IdOrderByStartAtAscIdAsc(Long ownerId);
+
+    Optional<RoomBookingEntity> findByIdAndOwner_Id(Long bookingId, Long ownerId);
 
     List<RoomBookingEntity> findAllByRoom_IdAndStatusOrderByStartAtAscIdAsc(
             Long roomId,
@@ -42,6 +57,12 @@ public interface RoomBookingRepository extends JpaRepository<RoomBookingEntity, 
 
     @Query("select booking.room.id from RoomBookingEntity booking where booking.id = :bookingId")
     Optional<Long> findRoomIdById(@Param("bookingId") Long bookingId);
+
+    @Query("select booking.room.id from RoomBookingEntity booking "
+            + "where booking.id = :bookingId and booking.owner.id = :ownerId")
+    Optional<Long> findRoomIdByIdAndOwner_Id(
+            @Param("bookingId") Long bookingId,
+            @Param("ownerId") Long ownerId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select booking from RoomBookingEntity booking where booking.id = :bookingId")

@@ -27,7 +27,7 @@ public class RoomBookingController {
     }
 
     @PostMapping("/api/bookings")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY', 'STUDENT')")
     public ResponseEntity<RoomBookingResponse> createBooking(
             @Valid @RequestBody RoomBookingRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -35,19 +35,19 @@ public class RoomBookingController {
     }
 
     @GetMapping("/api/bookings/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY', 'STUDENT')")
     public RoomBookingResponse getBooking(@PathVariable Long id) {
         return bookingService.getBooking(id);
     }
 
     @PostMapping("/api/bookings/{id}/cancel")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY', 'STUDENT')")
     public RoomBookingResponse cancelBooking(@PathVariable Long id) {
         return bookingService.cancelBooking(id);
     }
 
     @PutMapping("/api/bookings/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY', 'STUDENT')")
     public RoomBookingResponse rescheduleBooking(
             @PathVariable Long id,
             @Valid @RequestBody RoomBookingRequest request) {
@@ -55,7 +55,7 @@ public class RoomBookingController {
     }
 
     @GetMapping("/api/rooms/{roomId}/bookings")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY', 'STUDENT')")
     public List<RoomBookingResponse> getRoomBookings(
             @PathVariable Long roomId,
             @RequestParam(required = false) Instant from,

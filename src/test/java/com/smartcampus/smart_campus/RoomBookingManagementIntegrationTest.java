@@ -22,11 +22,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
-import jakarta.persistence.EntityManagerFactory;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -62,6 +63,11 @@ class RoomBookingManagementIntegrationTest {
     @BeforeEach
     void setUp() {
         mockMvc = AuthenticatedMockMvc.build(webApplicationContext);
+    }
+
+    @AfterEach
+    void cleanUpAuthenticationAccount() {
+        AuthenticatedMockMvc.cleanup(webApplicationContext);
     }
 
     @Test
@@ -191,7 +197,7 @@ class RoomBookingManagementIntegrationTest {
                                 .param("endAt", "2031-03-01T10:00:00Z"))
                         .andExpect(status().isOk())
                         .andReturn();
-                assertEquals(1L, statistics.getPrepareStatementCount());
+                assertEquals(2L, statistics.getPrepareStatementCount());
             } finally {
                 statistics.clear();
                 statistics.setStatisticsEnabled(statisticsWereEnabled);
@@ -263,7 +269,7 @@ class RoomBookingManagementIntegrationTest {
                     .andExpect(jsonPath("$.id").value(bookingId))
                     .andExpect(jsonPath("$.roomId").value(source.roomId()))
                     .andExpect(jsonPath("$.title").value("Updated title"))
-                    .andExpect(jsonPath("$.bookedBy").value("staff-12"))
+                    .andExpect(jsonPath("$.bookedBy").value("Authenticated Integration Admin"))
                     .andReturn();
             String changedBody = changed.getResponse().getContentAsString();
             assertEquals(originalCreatedAt, JsonPath.read(changedBody, "$.createdAt"));
