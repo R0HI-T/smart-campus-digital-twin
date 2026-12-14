@@ -3,6 +3,7 @@ package com.smartcampus.smart_campus;
 import com.smartcampus.smart_campus.dto.ApiErrorResponse;
 import com.smartcampus.smart_campus.exception.RoomApiException;
 import com.smartcampus.smart_campus.exception.EquipmentAllocationException;
+import com.smartcampus.smart_campus.exception.RoomBookingException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Instant;
@@ -56,6 +57,18 @@ public class RoomApiExceptionHandler {
         return response(status, exception.getMessage(), request);
     }
 
+    @ExceptionHandler(RoomBookingException.class)
+    public ResponseEntity<ApiErrorResponse> handleRoomBookingException(
+            RoomBookingException exception,
+            HttpServletRequest request) {
+        HttpStatus status = switch (exception.getCode()) {
+            case ROOM_NOT_FOUND, BOOKING_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case INVALID_TIME_RANGE -> HttpStatus.BAD_REQUEST;
+            case BOOKING_CONFLICT -> HttpStatus.CONFLICT;
+        };
+        return response(status, exception.getMessage(), request);
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiErrorResponse> handleDataIntegrityViolation(
             DataIntegrityViolationException exception,
@@ -72,7 +85,7 @@ public class RoomApiExceptionHandler {
             HttpServletRequest request) {
         return response(
                 HttpStatus.CONFLICT,
-                "The equipment is being updated by another request. Retry the operation.",
+                "The resource is being updated by another request. Retry the operation.",
                 request);
     }
 
