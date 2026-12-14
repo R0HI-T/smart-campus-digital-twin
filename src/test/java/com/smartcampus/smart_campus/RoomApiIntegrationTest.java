@@ -66,7 +66,7 @@ class RoomApiIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+        mockMvc = AuthenticatedMockMvc.build(webApplicationContext);
     }
 
     @Test

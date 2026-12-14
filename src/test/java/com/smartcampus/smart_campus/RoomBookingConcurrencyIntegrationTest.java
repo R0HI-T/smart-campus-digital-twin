@@ -20,7 +20,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
@@ -47,7 +46,7 @@ class RoomBookingConcurrencyIntegrationTest {
     @Test
     void simultaneousOverlappingRequestsCreateOnlyOneConfirmedBooking() throws Exception {
         Long roomId = createRoom();
-        MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+        MockMvc mockMvc = AuthenticatedMockMvc.build(webApplicationContext);
         String requestBody = """
                 {"roomId":%d,"title":"Concurrent booking",
                  "startAt":"2030-06-01T09:00:00Z","endAt":"2030-06-01T10:00:00Z",
