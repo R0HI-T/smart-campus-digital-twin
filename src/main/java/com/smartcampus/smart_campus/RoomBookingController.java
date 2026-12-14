@@ -8,6 +8,7 @@ import com.smartcampus.smart_campus.dto.RoomBookingResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,6 +27,7 @@ public class RoomBookingController {
     }
 
     @PostMapping("/api/bookings")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<RoomBookingResponse> createBooking(
             @Valid @RequestBody RoomBookingRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -33,16 +35,19 @@ public class RoomBookingController {
     }
 
     @GetMapping("/api/bookings/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public RoomBookingResponse getBooking(@PathVariable Long id) {
         return bookingService.getBooking(id);
     }
 
     @PostMapping("/api/bookings/{id}/cancel")
+    @PreAuthorize("hasRole('ADMIN')")
     public RoomBookingResponse cancelBooking(@PathVariable Long id) {
         return bookingService.cancelBooking(id);
     }
 
     @PutMapping("/api/bookings/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public RoomBookingResponse rescheduleBooking(
             @PathVariable Long id,
             @Valid @RequestBody RoomBookingRequest request) {
@@ -50,6 +55,7 @@ public class RoomBookingController {
     }
 
     @GetMapping("/api/rooms/{roomId}/bookings")
+    @PreAuthorize("hasRole('ADMIN')")
     public List<RoomBookingResponse> getRoomBookings(
             @PathVariable Long roomId,
             @RequestParam(required = false) Instant from,
@@ -58,6 +64,7 @@ public class RoomBookingController {
     }
 
     @GetMapping("/api/rooms/{roomId}/availability")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FACULTY', 'STUDENT')")
     public RoomAvailabilityResponse checkAvailability(
             @PathVariable Long roomId,
             @RequestParam Instant startAt,
