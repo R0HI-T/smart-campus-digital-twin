@@ -17,6 +17,7 @@ import com.smartcampus.smart_campus.entity.ClassroomEntity;
 import com.smartcampus.smart_campus.entity.CampusEntity;
 import com.smartcampus.smart_campus.entity.CampusRepository;
 import com.smartcampus.smart_campus.entity.ComputerEntity;
+import com.smartcampus.smart_campus.entity.ComputerRepository;
 import com.smartcampus.smart_campus.entity.FloorEntity;
 import com.smartcampus.smart_campus.entity.LabEntity;
 import com.smartcampus.smart_campus.entity.RoomEntity;
@@ -51,6 +52,9 @@ class RoomApiIntegrationTest {
 
     @Autowired
     private CampusRepository campusRepository;
+
+    @Autowired
+    private ComputerRepository computerRepository;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -562,7 +566,7 @@ class RoomApiIntegrationTest {
 
     @Test
     @Transactional
-    void deletingLabAlsoDeletesItsComputersWithoutChangingSeededLab() throws Exception {
+    void deletingLabDoesNotDeleteUnallocatedComputerProfile() throws Exception {
         int roomNo = uniqueRoomNumber();
         CampusEntity campus = campusRepository.findByCollegeCode(3).orElseThrow();
         FloorEntity floor = campus.getBuildings().get(0).getFloors().get(0);
@@ -578,22 +582,17 @@ class RoomApiIntegrationTest {
         lab.setCapacityOfStudents(10);
         lab.setFloor(floor);
 
+        roomRepository.saveAndFlush(lab);
+
         ComputerEntity computer = new ComputerEntity();
         computer.setComputerNO(9001);
         computer.setRam(8);
         computer.setStorage(256);
         computer.setProcessor("Test processor");
-        computer.setLab(lab);
-        lab.setComputers(java.util.List.of(computer));
-        roomRepository.save(lab);
-        entityManager.flush();
+        computerRepository.saveAndFlush(computer);
         entityManager.clear();
 
-        Long labId = lab.getId();
-        assertEquals(1L, jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM computer_entity WHERE lab_id = ?",
-                Long.class,
-                labId));
+        Long computerId = computer.getId();
 
         mockMvc.perform(delete("/api/rooms/" + roomNo))
                 .andExpect(status().isOk());
@@ -604,10 +603,7 @@ class RoomApiIntegrationTest {
                 "SELECT COUNT(*) FROM room_entity WHERE room_no = ?",
                 Long.class,
                 roomNo));
-        assertEquals(0L, jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM computer_entity WHERE lab_id = ?",
-                Long.class,
-                labId));
+        assertTrue(computerRepository.existsById(computerId));
         assertInstanceOf(LabEntity.class, roomRepository.findByRoomNo(106).orElseThrow());
     }
 

@@ -7,9 +7,6 @@ ALTER TABLE floor_entity
 ALTER TABLE room_entity
     MODIFY COLUMN floor_id BIGINT NOT NULL;
 
-ALTER TABLE computer_entity
-    MODIFY COLUMN lab_id BIGINT NULL;
-
 UPDATE room_entity
 SET room_category = CASE room_type
     WHEN 'CLASSROOM' THEN 'CLASSROOM'

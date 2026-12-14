@@ -246,13 +246,12 @@ class EquipmentAllocationRepositoryIntegrationTest {
     }
 
     @Test
-    void allocationPersistenceDoesNotChangeComputerProfilesOrLegacyProjection() {
+    void allocationPersistenceDoesNotChangeComputerProfilesAndLegacyColumnIsRetired() {
         LabEntity lab = seededLab();
         List<ComputerSnapshot> before = computerRepository.findAllForEquipmentMigration().stream()
                 .map(EquipmentAllocationRepositoryIntegrationTest::snapshot)
                 .sorted(Comparator.comparing(ComputerSnapshot::id))
                 .toList();
-        List<LegacyProjectionSnapshot> legacyProjectionBefore = legacyProjectionSnapshots();
 
         EquipmentEntity equipment = equipmentRepository.saveAndFlush(newEquipment());
         allocationRepository.saveAndFlush(newAllocation(
@@ -265,7 +264,11 @@ class EquipmentAllocationRepositoryIntegrationTest {
                 .sorted(Comparator.comparing(ComputerSnapshot::id))
                 .toList();
         assertEquals(before, after);
-        assertEquals(legacyProjectionBefore, legacyProjectionSnapshots());
+        assertEquals(0, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.columns "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'computer_entity' "
+                        + "AND column_name = 'lab_id'",
+                Integer.class));
         assertEquals(4, computerRepository.countCurrentlyAllocatedToLab(
                 lab.getId(), EquipmentAllocationStatus.ACTIVE));
     }
@@ -318,17 +321,6 @@ class EquipmentAllocationRepositoryIntegrationTest {
                 computer.getEquipment().getId());
     }
 
-    private List<LegacyProjectionSnapshot> legacyProjectionSnapshots() {
-        return jdbcTemplate.query(
-                "SELECT id, lab_id FROM computer_entity ORDER BY id",
-                (resultSet, rowNumber) -> {
-                    long labId = resultSet.getLong("lab_id");
-                    return new LegacyProjectionSnapshot(
-                            resultSet.getLong("id"),
-                            resultSet.wasNull() ? null : labId);
-                });
-    }
-
     private Long activeKey(Long allocationId) {
         return jdbcTemplate.queryForObject(
                 "SELECT active_equipment_id FROM equipment_allocation WHERE id = ?",
@@ -349,6 +341,4 @@ class EquipmentAllocationRepositoryIntegrationTest {
             Long equipmentId) {
     }
 
-    private record LegacyProjectionSnapshot(Long computerId, Long legacyLabId) {
-    }
 }

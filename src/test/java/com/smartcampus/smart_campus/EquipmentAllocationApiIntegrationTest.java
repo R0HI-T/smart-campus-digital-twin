@@ -3,7 +3,6 @@ package com.smartcampus.smart_campus;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -32,7 +31,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -60,9 +58,6 @@ class EquipmentAllocationApiIntegrationTest {
 
     @Autowired
     private EntityManager entityManager;
-
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
 
     private TransactionTemplate transactionTemplate;
 
@@ -162,8 +157,6 @@ class EquipmentAllocationApiIntegrationTest {
         computer.setStorage(256);
         computer.setEquipment(equipment);
         computerRepository.saveAndFlush(computer);
-        Long legacyLabId = legacyLabId(computer.getId());
-        assertNull(legacyLabId);
         assertRoomComputerCount(sourceLab.getRoomNo(), 0);
         assertRoomComputerCount(destinationLab.getRoomNo(), 0);
 
@@ -172,7 +165,6 @@ class EquipmentAllocationApiIntegrationTest {
                         .content(request(sourceLab.getId())))
                 .andExpect(status().isCreated());
         assertRoomComputerCount(sourceLab.getRoomNo(), 1);
-        assertEquals(legacyLabId, legacyLabId(computer.getId()));
 
         mockMvc.perform(get("/api/equipment/{equipmentId}/allocations/current", equipment.getId()))
                 .andExpect(status().isOk())
@@ -193,7 +185,6 @@ class EquipmentAllocationApiIntegrationTest {
 
         assertRoomComputerCount(sourceLab.getRoomNo(), 0);
         assertRoomComputerCount(destinationLab.getRoomNo(), 1);
-        assertEquals(legacyLabId, legacyLabId(computer.getId()));
         assertEquals(2, allocationRepository
                 .findAllByEquipment_IdOrderByAllocatedAtDescIdDesc(equipment.getId())
                 .size());
@@ -218,7 +209,6 @@ class EquipmentAllocationApiIntegrationTest {
                 .andExpect(jsonPath("$.closedAt").isNotEmpty());
 
         assertRoomComputerCount(destinationLab.getRoomNo(), 0);
-        assertEquals(legacyLabId, legacyLabId(computer.getId()));
         mockMvc.perform(get("/api/equipment/{equipmentId}/allocations/current", equipment.getId()))
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/api/equipment/{equipmentId}/allocations", equipment.getId()))
@@ -292,13 +282,6 @@ class EquipmentAllocationApiIntegrationTest {
 
     private static String request(Long labId) {
         return "{\"labId\":" + labId + "}";
-    }
-
-    private Long legacyLabId(Long computerId) {
-        return jdbcTemplate.queryForObject(
-                "SELECT lab_id FROM computer_entity WHERE id = ?",
-                Long.class,
-                computerId);
     }
 
     private void assertRoomComputerCount(int roomNo, int expectedCount) throws Exception {

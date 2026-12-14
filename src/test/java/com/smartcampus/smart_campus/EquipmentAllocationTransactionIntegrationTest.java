@@ -3,6 +3,7 @@ package com.smartcampus.smart_campus;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.smartcampus.smart_campus.entity.ComputerEntity;
 import com.smartcampus.smart_campus.entity.ComputerRepository;
@@ -20,7 +21,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -42,9 +42,6 @@ class EquipmentAllocationTransactionIntegrationTest {
     @Autowired
     private RoomRepository roomRepository;
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
-
     private TransactionTemplate transactionTemplate;
 
     @Autowired
@@ -53,7 +50,7 @@ class EquipmentAllocationTransactionIntegrationTest {
     }
 
     @Test
-    void transferFailureRollsBackHistoryWithoutChangingLegacyProjection() {
+    void transferFailureRollsBackHistoryAndPreservesComputerProfile() {
         Fixture fixture = createFixture();
         try {
             allocationService.assign(fixture.equipmentId(), fixture.sourceLabId());
@@ -70,10 +67,13 @@ class EquipmentAllocationTransactionIntegrationTest {
             assertEquals(1, history.size());
             assertEquals(EquipmentAllocationStatus.ACTIVE, history.get(0).getStatus());
             assertNull(history.get(0).getClosedAt());
-            assertNull(jdbcTemplate.queryForObject(
-                    "SELECT lab_id FROM computer_entity WHERE id = ?",
-                    Long.class,
-                    fixture.computerId()));
+            assertTrue(computerRepository.existsById(fixture.computerId()));
+            assertEquals(
+                    fixture.equipmentId(),
+                    computerRepository.findById(fixture.computerId())
+                            .orElseThrow()
+                            .getEquipment()
+                            .getId());
         } finally {
             cleanup(fixture);
         }

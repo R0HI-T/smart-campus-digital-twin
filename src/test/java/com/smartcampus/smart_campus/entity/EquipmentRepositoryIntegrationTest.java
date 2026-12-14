@@ -136,10 +136,8 @@ class EquipmentRepositoryIntegrationTest {
         ComputerEntity retrievedComputer = entityManager.find(ComputerEntity.class, computerId);
         assertNotNull(retrievedComputer);
         assertEquals(equipmentId, retrievedComputer.getEquipment().getId());
-        assertNull(jdbcTemplate.queryForObject(
-                "SELECT lab_id FROM computer_entity WHERE id = ?",
-                Long.class,
-                computerId));
+        assertEquals(5, computerRepository.countCurrentlyAllocatedToLab(
+                labId, EquipmentAllocationStatus.ACTIVE));
         assertEquals(DataSizeUnit.GB, retrievedComputer.getRamUnit());
         assertEquals(DataSizeUnit.GB, retrievedComputer.getStorageUnit());
 

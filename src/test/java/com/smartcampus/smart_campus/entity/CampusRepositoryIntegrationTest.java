@@ -131,7 +131,7 @@ class CampusRepositoryIntegrationTest {
         assertNotNullable("building_entity", "campus_id");
         assertNotNullable("floor_entity", "building_id");
         assertNotNullable("room_entity", "floor_id");
-        assertNullable("computer_entity", "lab_id");
+        assertColumnAbsent("computer_entity", "lab_id");
         assertUnique("room_entity", "uk_room_entity_room_no");
     }
 
@@ -155,15 +155,15 @@ class CampusRepositoryIntegrationTest {
         assertEquals(1, count);
     }
 
-    private void assertNullable(String tableName, String columnName) {
+    private void assertColumnAbsent(String tableName, String columnName) {
         Integer count = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.columns "
                         + "WHERE table_schema = DATABASE() AND table_name = ? "
-                        + "AND column_name = ? AND is_nullable = 'YES'",
+                        + "AND column_name = ?",
                 Integer.class,
                 tableName,
                 columnName);
-        assertEquals(1, count);
+        assertEquals(0, count);
     }
 
     private void assertUnique(String tableName, String indexName) {

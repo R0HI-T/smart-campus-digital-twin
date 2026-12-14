@@ -47,6 +47,9 @@ class ComputerAllocationBackfillIntegrationTest {
     private ComputerAllocationBackfillRunner backfillRunner;
 
     @Autowired
+    private LegacyComputerLabRelationshipMigrationRunner legacyLabMigrationRunner;
+
+    @Autowired
     private ComputerEquipmentMigrationRunner equipmentMigrationRunner;
 
     @Autowired
@@ -88,10 +91,12 @@ class ComputerAllocationBackfillIntegrationTest {
         int initializerIndex = applicationRunners.indexOf(campusDataInitializer);
         int equipmentMigrationIndex = applicationRunners.indexOf(equipmentMigrationRunner);
         int backfillIndex = applicationRunners.indexOf(backfillRunner);
+        int legacyLabMigrationIndex = applicationRunners.indexOf(legacyLabMigrationRunner);
 
         assertTrue(initializerIndex >= 0);
         assertTrue(equipmentMigrationIndex > initializerIndex);
         assertTrue(backfillIndex > equipmentMigrationIndex);
+        assertTrue(legacyLabMigrationIndex > backfillIndex);
     }
 
     @Test
@@ -179,7 +184,7 @@ class ComputerAllocationBackfillIntegrationTest {
         EquipmentEntity invalidEquipment = equipmentRepository.saveAndFlush(
                 newEquipment(EquipmentCategory.OTHER));
         ComputerEntity computer = computerRepository.saveAndFlush(
-                newComputer(99101, seededLab(), invalidEquipment));
+                newComputer(99101, invalidEquipment));
 
         IllegalStateException exception = assertThrows(
                 IllegalStateException.class,
@@ -194,7 +199,7 @@ class ComputerAllocationBackfillIntegrationTest {
     void rejectsComputerWithoutEquipmentAssociation() {
         removeMigrationMarkerForTransaction();
         ComputerEntity computer = computerRepository.saveAndFlush(
-                newComputer(99102, seededLab(), null));
+                newComputer(99102, null));
 
         IllegalStateException exception = assertThrows(
                 IllegalStateException.class,
@@ -211,7 +216,7 @@ class ComputerAllocationBackfillIntegrationTest {
         EquipmentEntity equipment = equipmentRepository.saveAndFlush(
                 newEquipment(EquipmentCategory.COMPUTER));
         ComputerEntity computer = computerRepository.saveAndFlush(
-                newComputer(99103, null, equipment));
+                newComputer(99103, equipment));
 
         IllegalStateException exception = assertThrows(
                 IllegalStateException.class,
@@ -226,25 +231,23 @@ class ComputerAllocationBackfillIntegrationTest {
 
     @Test
     @Transactional
-    void preservesExistingAllocationWhenLegacyProjectionDisagrees() {
+    void preservesExistingAllocationHistory() {
         removeMigrationMarkerForTransaction();
-        LabEntity legacyLab = seededLab();
         LabEntity allocatedLab = newLab("Allocation authority test lab");
         EquipmentEntity equipment = equipmentRepository.saveAndFlush(
                 newEquipment(EquipmentCategory.COMPUTER));
         ComputerEntity computer = computerRepository.saveAndFlush(
-                newComputer(99105, legacyLab, equipment));
+                newComputer(99105, equipment));
         allocationRepository.saveAndFlush(newAllocation(
                 equipment, allocatedLab, EquipmentAllocationStatus.ACTIVE,
                 EquipmentAllocationSource.API));
 
         List<AllocationSnapshot> before = allocationSnapshots();
-        Long legacyLabIdBefore = legacyLabId(computer.getId());
         ComputerAllocationBackfillService.MigrationResult result = backfillService.backfill();
 
         assertEquals(5, result.computersScanned());
         assertEquals(before, allocationSnapshots());
-        assertEquals(legacyLabIdBefore, legacyLabId(computer.getId()));
+        assertEquals(equipment.getId(), computer.getEquipment().getId());
         assertEquals(allocatedLab.getId(), allocationRepository
                 .findByEquipment_IdAndStatus(equipment.getId(), EquipmentAllocationStatus.ACTIVE)
                 .orElseThrow()
@@ -312,7 +315,6 @@ class ComputerAllocationBackfillIntegrationTest {
                         computer.getProcessor(),
                         computer.getRamUnit(),
                         computer.getStorageUnit(),
-                        legacyLabId(computer.getId()),
                         computer.getEquipment().getId()))
                 .toList();
     }
@@ -342,7 +344,6 @@ class ComputerAllocationBackfillIntegrationTest {
 
     private static ComputerEntity newComputer(
             int computerNumber,
-            LabEntity lab,
             EquipmentEntity equipment) {
         ComputerEntity computer = new ComputerEntity();
         computer.setComputerNO(computerNumber);
@@ -352,15 +353,7 @@ class ComputerAllocationBackfillIntegrationTest {
         if (equipment != null) {
             computer.setEquipment(equipment);
         }
-        computer.setLab(lab);
         return computer;
-    }
-
-    private Long legacyLabId(Long computerId) {
-        return jdbcTemplate.queryForObject(
-                "SELECT lab_id FROM computer_entity WHERE id = ?",
-                Long.class,
-                computerId);
     }
 
     private EquipmentAllocationEntity newAllocation(
@@ -379,19 +372,19 @@ class ComputerAllocationBackfillIntegrationTest {
 
     private RollbackFixture createRollbackFixture() {
         return transactionTemplate.execute(status -> {
-            LabEntity legacyLab = seededLab();
+            LabEntity allocatedLab = seededLab();
             LabEntity destinationLab = newLab("Rollback conflict destination");
             EquipmentEntity firstEquipment = equipmentRepository.saveAndFlush(
                     newEquipment(EquipmentCategory.COMPUTER));
             EquipmentEntity secondEquipment = equipmentRepository.saveAndFlush(
                     newEquipment(EquipmentCategory.COMPUTER));
             ComputerEntity firstComputer = computerRepository.saveAndFlush(
-                    newComputer(99201, legacyLab, firstEquipment));
+                    newComputer(99201, firstEquipment));
             ComputerEntity secondComputer = computerRepository.saveAndFlush(
-                    newComputer(99202, legacyLab, secondEquipment));
+                    newComputer(99202, secondEquipment));
             allocationRepository.saveAndFlush(newAllocation(
                     firstEquipment,
-                    legacyLab,
+                    allocatedLab,
                     EquipmentAllocationStatus.ACTIVE,
                     EquipmentAllocationSource.LEGACY_BACKFILL));
             allocationRepository.saveAndFlush(newAllocation(
@@ -448,7 +441,6 @@ class ComputerAllocationBackfillIntegrationTest {
             String processor,
             com.smartcampus.smart_campus.entity.DataSizeUnit ramUnit,
             com.smartcampus.smart_campus.entity.DataSizeUnit storageUnit,
-            Long labId,
             Long equipmentId) {
     }
 

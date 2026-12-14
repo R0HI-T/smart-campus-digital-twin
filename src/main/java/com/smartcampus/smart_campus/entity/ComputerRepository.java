@@ -23,6 +23,7 @@ public interface ComputerRepository extends JpaRepository<ComputerEntity, Long> 
                   select allocation.id
                   from EquipmentAllocationEntity allocation
                   where allocation.equipment = computer.equipment
+                    and allocation.equipment.category = com.smartcampus.smart_campus.entity.EquipmentCategory.COMPUTER
                     and allocation.lab.id = :labId
                     and allocation.status = :status
               )
@@ -39,6 +40,7 @@ public interface ComputerRepository extends JpaRepository<ComputerEntity, Long> 
                   select allocation.id
                   from EquipmentAllocationEntity allocation
                   where allocation.equipment = computer.equipment
+                    and allocation.equipment.category = com.smartcampus.smart_campus.entity.EquipmentCategory.COMPUTER
                     and allocation.lab.id = :labId
                     and allocation.status = :status
               )

@@ -9,7 +9,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 
 @Entity
@@ -35,10 +34,6 @@ public class ComputerEntity {
     @OneToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "equipment_id", unique = true, nullable = true)
     private EquipmentEntity equipment;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "lab_id")
-    private LabEntity lab;
 
     public ComputerEntity() {
     }
@@ -107,24 +102,4 @@ public class ComputerEntity {
         this.equipment = equipment;
     }
 
-    public LabEntity getLab() {
-        return lab;
-    }
-
-    public void setLab(LabEntity lab) {
-        if (this.lab == lab) {
-            if (lab != null) {
-                lab.addComputerReference(this);
-            }
-            return;
-        }
-        LabEntity previous = this.lab;
-        this.lab = lab;
-        if (previous != null) {
-            previous.removeComputerReference(this);
-        }
-        if (lab != null) {
-            lab.addComputerReference(this);
-        }
-    }
 }

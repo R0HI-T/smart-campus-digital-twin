@@ -56,6 +56,9 @@ class ComputerEquipmentMigrationIntegrationTest {
     private ComputerAllocationBackfillRunner allocationBackfillRunner;
 
     @Autowired
+    private LegacyComputerLabRelationshipMigrationRunner legacyLabMigrationRunner;
+
+    @Autowired
     private ApplicationMigrationMarkerRepository migrationMarkerRepository;
 
     @Autowired
@@ -108,6 +111,7 @@ class ComputerEquipmentMigrationIntegrationTest {
         campusDataInitializer.run(args);
         migrationRunner.run(args);
         allocationBackfillRunner.run(args);
+        legacyLabMigrationRunner.run(args);
         entityManager.flush();
         entityManager.clear();
 
@@ -120,6 +124,13 @@ class ComputerEquipmentMigrationIntegrationTest {
         assertEquals(4, equipmentRepository.count());
         assertTrue(migrationMarkerRepository.existsById(
                 ComputerAllocationBackfillService.MIGRATION_KEY));
+        assertTrue(migrationMarkerRepository.existsById(
+                LegacyComputerLabRelationshipMigrationService.MIGRATION_KEY));
+        assertEquals(0, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.columns "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'computer_entity' "
+                        + "AND column_name = 'lab_id'",
+                Integer.class));
         assertSeededComputersMigrated(computers);
     }
 
@@ -225,7 +236,7 @@ class ComputerEquipmentMigrationIntegrationTest {
     }
 
     @Test
-    void migrationPreservesComputerIdentitySpecificationsAndLabRelationships()
+    void migrationPreservesComputerIdentitySpecificationsAndEquipmentAssociations()
             throws Exception {
         List<ComputerSnapshot> before = allComputerSnapshots();
 
@@ -258,13 +269,11 @@ class ComputerEquipmentMigrationIntegrationTest {
 
     private Long createComputer(int computerNumber) {
         return transactionTemplate.execute(status -> {
-            LabEntity lab = (LabEntity) roomRepository.findByRoomNo(106).orElseThrow();
             ComputerEntity computer = new ComputerEntity();
             computer.setComputerNO(computerNumber);
             computer.setRam(32);
             computer.setStorage(1024);
             computer.setProcessor("Test processor");
-            computer.setLab(lab);
             return computerRepository.saveAndFlush(computer).getId();
         });
     }
@@ -344,7 +353,6 @@ class ComputerEquipmentMigrationIntegrationTest {
                 computer.getRam(),
                 computer.getStorage(),
                 computer.getProcessor(),
-                computer.getLab() == null ? null : computer.getLab().getId(),
                 computer.getRamUnit(),
                 computer.getStorageUnit(),
                 equipment == null ? null : equipment.getId(),
@@ -381,7 +389,6 @@ class ComputerEquipmentMigrationIntegrationTest {
             int ram,
             int storage,
             String processor,
-            Long labId,
             DataSizeUnit ramUnit,
             DataSizeUnit storageUnit,
             Long equipmentId,
