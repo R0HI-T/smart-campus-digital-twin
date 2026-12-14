@@ -1,13 +1,16 @@
 package com.smartcampus.smart_campus.entity;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Column;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.validation.constraints.NotNull;
+import jakarta.persistence.OneToOne;
 
 @Entity
 public class ComputerEntity {
@@ -21,9 +24,20 @@ public class ComputerEntity {
     private int storage;
     private String processor;
 
-    @NotNull
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "lab_id", nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ram_unit", length = 8)
+    private DataSizeUnit ramUnit;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "storage_unit", length = 8)
+    private DataSizeUnit storageUnit;
+
+    @OneToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "equipment_id", unique = true, nullable = true)
+    private EquipmentEntity equipment;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lab_id")
     private LabEntity lab;
 
     public ComputerEntity() {
@@ -67,6 +81,30 @@ public class ComputerEntity {
 
     public void setProcessor(String processor) {
         this.processor = processor;
+    }
+
+    public DataSizeUnit getRamUnit() {
+        return ramUnit;
+    }
+
+    public void setRamUnit(DataSizeUnit ramUnit) {
+        this.ramUnit = ramUnit;
+    }
+
+    public DataSizeUnit getStorageUnit() {
+        return storageUnit;
+    }
+
+    public void setStorageUnit(DataSizeUnit storageUnit) {
+        this.storageUnit = storageUnit;
+    }
+
+    public EquipmentEntity getEquipment() {
+        return equipment;
+    }
+
+    public void setEquipment(EquipmentEntity equipment) {
+        this.equipment = equipment;
     }
 
     public LabEntity getLab() {

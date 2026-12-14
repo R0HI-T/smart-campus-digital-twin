@@ -164,8 +164,15 @@
 
                         <select id="roomTypeFilter">
                             <option value="all">All room types</option>
-                            <option value="Classroom">Classrooms</option>
-                            <option value="Lab">Laboratories</option>
+                            <option value="CLASSROOM">Classrooms</option>
+                            <option value="LAB">Laboratories</option>
+                            <option value="PROFESSOR_CABIN">Professor cabins</option>
+                            <option value="HOD_CABIN">HOD cabins</option>
+                            <option value="STAFF_ROOM">Staff rooms</option>
+                            <option value="SEMINAR_HALL">Seminar halls</option>
+                            <option value="LIBRARY">Libraries</option>
+                            <option value="CONFERENCE_ROOM">Conference rooms</option>
+                            <option value="OTHER">Other</option>
                         </select>
 
                         <select id="buildingFilter">
@@ -241,6 +248,21 @@
                 <div class="form-group">
                     <label>Room Number *</label>
                     <input type="number" name="roomNo" required min="1">
+                </div>
+
+                <div class="form-group">
+                    <label>Room Type *</label>
+                    <select name="roomType" required>
+                        <option value="CLASSROOM">Classroom</option>
+                        <option value="LAB">Laboratory</option>
+                        <option value="PROFESSOR_CABIN">Professor Cabin</option>
+                        <option value="HOD_CABIN">HOD Cabin</option>
+                        <option value="STAFF_ROOM">Staff Room</option>
+                        <option value="SEMINAR_HALL">Seminar Hall</option>
+                        <option value="LIBRARY">Library</option>
+                        <option value="CONFERENCE_ROOM">Conference Room</option>
+                        <option value="OTHER">Other</option>
+                    </select>
                 </div>
 
                 <div class="form-group">
@@ -335,6 +357,21 @@
                 </div>
 
                 <div class="form-group">
+                    <label>Room Type *</label>
+                    <select name="roomType" required>
+                        <option value="CLASSROOM">Classroom</option>
+                        <option value="LAB">Laboratory</option>
+                        <option value="PROFESSOR_CABIN">Professor Cabin</option>
+                        <option value="HOD_CABIN">HOD Cabin</option>
+                        <option value="STAFF_ROOM">Staff Room</option>
+                        <option value="SEMINAR_HALL">Seminar Hall</option>
+                        <option value="LIBRARY">Library</option>
+                        <option value="CONFERENCE_ROOM">Conference Room</option>
+                        <option value="OTHER">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
                     <label>Capacity *</label>
                     <input type="number" name="capacity" required min="1" max="100">
                 </div>
@@ -396,6 +433,7 @@
 </div>
 
 
+    <script src="room-type-utils.js"></script>
     <script src="script.js"></script>
 
 </body>

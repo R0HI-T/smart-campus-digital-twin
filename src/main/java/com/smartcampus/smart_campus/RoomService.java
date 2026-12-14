@@ -4,13 +4,18 @@ import com.smartcampus.smart_campus.dto.ClassroomRequest;
 import com.smartcampus.smart_campus.entity.BuildingEntity;
 import com.smartcampus.smart_campus.entity.CampusEntity;
 import com.smartcampus.smart_campus.entity.CampusRepository;
+import com.smartcampus.smart_campus.entity.ComputerRepository;
+import com.smartcampus.smart_campus.entity.EquipmentAllocationRepository;
 import com.smartcampus.smart_campus.entity.ClassroomEntity;
 import com.smartcampus.smart_campus.entity.FloorEntity;
 import com.smartcampus.smart_campus.entity.FloorRepository;
 import com.smartcampus.smart_campus.entity.LabEntity;
 import com.smartcampus.smart_campus.entity.RoomEntity;
 import com.smartcampus.smart_campus.entity.RoomRepository;
+import com.smartcampus.smart_campus.entity.RoomType;
+import com.smartcampus.smart_campus.entity.EquipmentAllocationStatus;
 import com.smartcampus.smart_campus.exception.RoomApiException;
+import com.smartcampus.smart_campus.exception.EquipmentAllocationException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,14 +29,20 @@ public class RoomService {
     private final RoomRepository roomRepository;
     private final CampusRepository campusRepository;
     private final FloorRepository floorRepository;
+    private final EquipmentAllocationRepository allocationRepository;
+    private final ComputerRepository computerRepository;
 
     public RoomService(
             RoomRepository roomRepository,
             CampusRepository campusRepository,
-            FloorRepository floorRepository) {
+            FloorRepository floorRepository,
+            EquipmentAllocationRepository allocationRepository,
+            ComputerRepository computerRepository) {
         this.roomRepository = roomRepository;
         this.campusRepository = campusRepository;
         this.floorRepository = floorRepository;
+        this.allocationRepository = allocationRepository;
+        this.computerRepository = computerRepository;
     }
 
     @Transactional(readOnly = true)
@@ -61,6 +72,7 @@ public class RoomService {
         ClassroomEntity classroom = new ClassroomEntity();
         applyRequest(classroom, request);
         classroom.setRoomNo(request.roomNo());
+        classroom.setRoomType(request.roomType() == null ? RoomType.CLASSROOM : request.roomType());
         classroom.setFloor(floor);
         roomRepository.saveAndFlush(classroom);
     }
@@ -85,6 +97,9 @@ public class RoomService {
 
         applyRequest(classroom, request);
         classroom.setRoomNo(request.roomNo());
+        if (request.roomType() != null) {
+            classroom.setRoomType(request.roomType());
+        }
         roomRepository.saveAndFlush(classroom);
     }
 
@@ -94,7 +109,14 @@ public class RoomService {
                 .orElseThrow(() -> new RoomApiException(
                         RoomApiException.Code.ROOM_NOT_FOUND,
                         "Room " + roomNo + " was not found."));
+        if (room instanceof LabEntity lab
+                && allocationRepository.existsByLab_Id(lab.getId())) {
+            throw new EquipmentAllocationException(
+                    EquipmentAllocationException.Code.ALLOCATION_HISTORY_EXISTS,
+                    "A laboratory with allocation history cannot be deleted.");
+        }
         roomRepository.delete(room);
+        roomRepository.flush();
     }
 
     private Map<String, Object> toResponse(RoomEntity room) {
@@ -110,6 +132,7 @@ public class RoomService {
         response.put("doors", room.getDoor());
         response.put("windows", room.getWindow());
         response.put("cctvs", room.getCctv());
+        response.put("roomType", room.getRoomType().name());
 
         if (room instanceof ClassroomEntity classroom) {
             response.put("type", "Classroom");
@@ -121,7 +144,10 @@ public class RoomService {
             response.put("type", "Lab");
             response.put("labName", lab.getLabName());
             response.put("capacity", lab.getCapacityOfStudents());
-            response.put("computers", lab.getComputers().size());
+            response.put(
+                    "computers",
+                    computerRepository.countCurrentlyAllocatedToLab(
+                            lab.getId(), EquipmentAllocationStatus.ACTIVE));
         }
 
         return response;

@@ -29,6 +29,9 @@ class CampusRepositoryIntegrationTest {
     private RoomRepository roomRepository;
 
     @Autowired
+    private ComputerRepository computerRepository;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
@@ -49,10 +52,16 @@ class CampusRepositoryIntegrationTest {
                 LabEntity.class,
                 roomRepository.findByRoomNo(106).orElseThrow());
         assertEquals("DSA", lab.getLabName());
-        assertEquals(4, lab.getComputers().size());
-        assertEquals(16, lab.getComputers().get(0).getRam());
-        assertEquals(512, lab.getComputers().get(0).getStorage());
-        assertEquals("i5 intel", lab.getComputers().get(0).getProcessor());
+        List<ComputerEntity> computers = computerRepository.findAllCurrentlyAllocatedToLab(
+                lab.getId(), EquipmentAllocationStatus.ACTIVE);
+        assertEquals(4, computers.size());
+        assertEquals(List.of(1, 2, 3, 4), computers.stream()
+                .map(ComputerEntity::getComputerNO)
+                .sorted()
+                .toList());
+        assertEquals(16, computers.get(0).getRam());
+        assertEquals(512, computers.get(0).getStorage());
+        assertEquals("i5 intel", computers.get(0).getProcessor());
 
         List<Long> initialCounts = databaseCounts();
         campusDataInitializer.run(new DefaultApplicationArguments(new String[0]));
@@ -118,11 +127,11 @@ class CampusRepositoryIntegrationTest {
     }
 
     @Test
-    void hierarchyForeignKeysAreNotNullableInMySql() {
+    void hierarchyAndLegacyProjectionForeignKeyNullabilityIsCorrectInMySql() {
         assertNotNullable("building_entity", "campus_id");
         assertNotNullable("floor_entity", "building_id");
         assertNotNullable("room_entity", "floor_id");
-        assertNotNullable("computer_entity", "lab_id");
+        assertNullable("computer_entity", "lab_id");
         assertUnique("room_entity", "uk_room_entity_room_no");
     }
 
@@ -140,6 +149,17 @@ class CampusRepositoryIntegrationTest {
                 "SELECT COUNT(*) FROM information_schema.columns "
                         + "WHERE table_schema = DATABASE() AND table_name = ? "
                         + "AND column_name = ? AND is_nullable = 'NO'",
+                Integer.class,
+                tableName,
+                columnName);
+        assertEquals(1, count);
+    }
+
+    private void assertNullable(String tableName, String columnName) {
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.columns "
+                        + "WHERE table_schema = DATABASE() AND table_name = ? "
+                        + "AND column_name = ? AND is_nullable = 'YES'",
                 Integer.class,
                 tableName,
                 columnName);

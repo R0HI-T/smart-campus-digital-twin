@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.groups.Default;
+import com.smartcampus.smart_campus.entity.RoomType;
 
 public record ClassroomRequest(
         @NotNull(groups = {Create.class, Update.class})
@@ -20,7 +21,8 @@ public record ClassroomRequest(
         @NotNull @Min(0) Integer windows,
         @NotNull @Min(0) Integer cctvs,
         @NotNull Boolean projector,
-        @Positive(groups = Create.class) Long floorId) {
+        @Positive(groups = Create.class) Long floorId,
+        RoomType roomType) {
 
     public interface Create extends Default {
     }

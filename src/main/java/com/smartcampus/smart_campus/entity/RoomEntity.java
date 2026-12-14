@@ -5,6 +5,8 @@ import jakarta.persistence.DiscriminatorType;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -39,6 +41,10 @@ public class RoomEntity {
     @Column(name = "window_count")
     private int window;
     private int cctv;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "room_category")
+    private RoomType roomType = RoomType.OTHER;
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -102,6 +108,14 @@ public class RoomEntity {
 
     public void setCctv(int cctv) {
         this.cctv = cctv;
+    }
+
+    public RoomType getRoomType() {
+        return roomType;
+    }
+
+    public void setRoomType(RoomType roomType) {
+        this.roomType = roomType;
     }
 
     public FloorEntity getFloor() {

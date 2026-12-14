@@ -2,12 +2,14 @@ package com.smartcampus.smart_campus;
 
 import com.smartcampus.smart_campus.dto.ApiErrorResponse;
 import com.smartcampus.smart_campus.exception.RoomApiException;
+import com.smartcampus.smart_campus.exception.EquipmentAllocationException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -39,6 +41,21 @@ public class RoomApiExceptionHandler {
         return response(status, exception.getMessage(), request);
     }
 
+    @ExceptionHandler(EquipmentAllocationException.class)
+    public ResponseEntity<ApiErrorResponse> handleEquipmentAllocationException(
+            EquipmentAllocationException exception,
+            HttpServletRequest request) {
+        HttpStatus status = switch (exception.getCode()) {
+            case EQUIPMENT_NOT_FOUND, LAB_NOT_FOUND, CURRENT_ALLOCATION_NOT_FOUND ->
+                    HttpStatus.NOT_FOUND;
+            case INVALID_LAB -> HttpStatus.BAD_REQUEST;
+            case NO_ACTIVE_ALLOCATION, ALLOCATION_CONFLICT, EQUIPMENT_NOT_OPERATIONAL, SAME_LAB,
+                    ALLOCATION_HISTORY_EXISTS, EQUIPMENT_LINKED_TO_COMPUTER ->
+                    HttpStatus.CONFLICT;
+        };
+        return response(status, exception.getMessage(), request);
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiErrorResponse> handleDataIntegrityViolation(
             DataIntegrityViolationException exception,
@@ -46,6 +63,16 @@ public class RoomApiExceptionHandler {
         return response(
                 HttpStatus.CONFLICT,
                 "The request conflicts with an existing database constraint.",
+                request);
+    }
+
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<ApiErrorResponse> handleLockConflict(
+            PessimisticLockingFailureException exception,
+            HttpServletRequest request) {
+        return response(
+                HttpStatus.CONFLICT,
+                "The equipment is being updated by another request. Retry the operation.",
                 request);
     }
 

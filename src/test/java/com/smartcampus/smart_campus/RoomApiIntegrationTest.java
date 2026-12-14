@@ -82,6 +82,7 @@ class RoomApiIntegrationTest {
                     .getResponse()
                     .getContentAsString();
             assertJsonValue(initialRooms, 101, "type", "Classroom");
+            assertJsonValue(initialRooms, 101, "roomType", "CLASSROOM");
             assertJsonValue(initialRooms, 101, "doors", 1);
             assertJsonValue(initialRooms, 101, "windows", 5);
             assertJsonValue(initialRooms, 101, "cctvs", 2);
@@ -90,6 +91,7 @@ class RoomApiIntegrationTest {
             assertJsonValue(initialRooms, 101, "building", "Under Graduation (UG Building)");
             assertJsonValue(initialRooms, 101, "floorNo", 1);
             assertJsonValue(initialRooms, 106, "type", "Lab");
+            assertJsonValue(initialRooms, 106, "roomType", "LAB");
             assertJsonValue(initialRooms, 106, "labName", "DSA");
             assertJsonValue(initialRooms, 106, "computers", 4);
 
@@ -395,6 +397,141 @@ class RoomApiIntegrationTest {
     }
 
     @Test
+    void roomTypeCanBeCreatedEditedAndRead() throws Exception {
+        int roomNo = uniqueRoomNumber();
+        String path = "/api/rooms/" + roomNo;
+        try {
+            mockMvc.perform(post("/api/rooms")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(requestJson(
+                                    roomNo,
+                                    null,
+                                    40,
+                                    "Room Type Test",
+                                    "SEMINAR_HALL")))
+                    .andExpect(status().isCreated());
+
+            String createdRooms = mockMvc.perform(get("/api/rooms"))
+                    .andExpect(status().isOk())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            assertJsonValue(createdRooms, roomNo, "roomType", "SEMINAR_HALL");
+            assertJsonValue(createdRooms, roomNo, "type", "Classroom");
+
+            mockMvc.perform(put(path)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(requestJson(
+                                    roomNo,
+                                    null,
+                                    40,
+                                    "Room Type Test",
+                                    null)))
+                    .andExpect(status().isOk());
+            String legacyUpdatedRooms = mockMvc.perform(get("/api/rooms"))
+                    .andExpect(status().isOk())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            assertJsonValue(legacyUpdatedRooms, roomNo, "roomType", "SEMINAR_HALL");
+
+            mockMvc.perform(put(path)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(requestJson(
+                                    roomNo,
+                                    null,
+                                    40,
+                                    "Room Type Test",
+                                    "LIBRARY")))
+                    .andExpect(status().isOk());
+
+            String updatedRooms = mockMvc.perform(get("/api/rooms"))
+                    .andExpect(status().isOk())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            assertJsonValue(updatedRooms, roomNo, "roomType", "LIBRARY");
+        } finally {
+            mockMvc.perform(delete(path));
+        }
+    }
+
+    @Test
+    void roomTypeDefaultsForLegacyRequestsAndRejectsUnknownValues() throws Exception {
+        int roomNo = uniqueRoomNumber();
+        String path = "/api/rooms/" + roomNo;
+        try {
+            mockMvc.perform(post("/api/rooms")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(requestJson(roomNo, null, 40, "Legacy Room Type", null)))
+                    .andExpect(status().isCreated());
+
+            String rooms = mockMvc.perform(get("/api/rooms"))
+                    .andExpect(status().isOk())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            assertJsonValue(rooms, roomNo, "roomType", "CLASSROOM");
+
+            MvcResult invalidType = mockMvc.perform(post("/api/rooms")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(requestJson(
+                                    uniqueRoomNumber(),
+                                    null,
+                                    40,
+                                    "Invalid Room Type",
+                                    "NOT_A_ROOM_TYPE")))
+                    .andExpect(status().isBadRequest())
+                    .andReturn();
+            assertErrorResponse(
+                    invalidType.getResponse().getContentAsString(),
+                    400,
+                    "Bad Request",
+                    "/api/rooms");
+        } finally {
+            mockMvc.perform(delete(path));
+        }
+    }
+
+    @Test
+    void roomNamesContainingMarkupRemainLiteralApiData() throws Exception {
+        int roomNo = uniqueRoomNumber();
+        String path = "/api/rooms/" + roomNo;
+        String maliciousMarkup = "<img src=x onerror=alert(1)>";
+        String updatedMarkup = "<svg/onload=alert(2)>";
+
+        try {
+            mockMvc.perform(post("/api/rooms")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(requestJson(
+                                    roomNo, null, 40, maliciousMarkup)))
+                    .andExpect(status().isCreated());
+
+            String createdRooms = mockMvc.perform(get("/api/rooms"))
+                    .andExpect(status().isOk())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            assertJsonValue(createdRooms, roomNo, "className", maliciousMarkup);
+
+            mockMvc.perform(put(path)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(requestJson(
+                                    roomNo, null, 40, updatedMarkup)))
+                    .andExpect(status().isOk());
+
+            String updatedRooms = mockMvc.perform(get("/api/rooms"))
+                    .andExpect(status().isOk())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            assertJsonValue(updatedRooms, roomNo, "className", updatedMarkup);
+        } finally {
+            mockMvc.perform(delete(path));
+        }
+    }
+
+    @Test
     @Transactional
     void databaseRejectsDuplicateRoomNumbers() {
         RoomEntity existingRoom = roomRepository.findByRoomNo(101).orElseThrow();
@@ -507,9 +644,19 @@ class RoomApiIntegrationTest {
     }
 
     private String requestJson(Integer roomNo, Long floorId, int capacity, String className) {
+        return requestJson(roomNo, floorId, capacity, className, "CLASSROOM");
+    }
+
+    private String requestJson(
+            Integer roomNo,
+            Long floorId,
+            int capacity,
+            String className,
+            String roomType) {
         String roomNumber = roomNo == null ? "" : "\"roomNo\":" + roomNo + ",";
         String location = floorId == null ? "" : "\"floorId\":" + floorId + ",";
-        return "{" + roomNumber + location
+        String type = roomType == null ? "" : "\"roomType\":\"" + roomType + "\",";
+        return "{" + roomNumber + location + type
                 + "\"capacity\":" + capacity + ","
                 + "\"className\":\"" + className + "\","
                 + "\"teachingBoard\":\"White Board\","

@@ -3,6 +3,23 @@
 
 let allRooms = [];
 
+function showRoomMessage(tableBody, message) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 9;
+    cell.className = "loading-message";
+    cell.textContent = message;
+    row.appendChild(cell);
+    tableBody.appendChild(row);
+}
+
+function appendTextCell(row, value) {
+    const cell = document.createElement("td");
+    cell.textContent = value == null ? "" : String(value);
+    row.appendChild(cell);
+    return cell;
+}
+
 // Load room records from Spring Boot backend
 async function loadRooms() {
 
@@ -27,13 +44,8 @@ displayRooms(allRooms);
 
         console.error("Error:", error);
 
-        tableBody.innerHTML = `
-            <tr>
-                <td colspan="8" class="loading-message">
-                    Unable to load campus records. Please check the server.
-                </td>
-            </tr>
-        `;
+        tableBody.replaceChildren();
+        showRoomMessage(tableBody, "Unable to load campus records. Please check the server.");
 
         document.getElementById("recordCount").textContent =
             "Unable to load records";
@@ -83,8 +95,12 @@ function populateBuildingFilter() {
         ...new Set(allRooms.map(room => room.building))
     ];
 
-    buildingFilter.innerHTML =
-        '<option value="all">All buildings</option>';
+    buildingFilter.replaceChildren();
+
+    const allBuildingsOption = document.createElement("option");
+    allBuildingsOption.value = "all";
+    allBuildingsOption.textContent = "All buildings";
+    buildingFilter.appendChild(allBuildingsOption);
 
     buildings.forEach(building => {
 
@@ -118,8 +134,12 @@ function populateFloorFilter() {
         ...new Set(filteredRooms.map(room => room.floorNo))
     ].sort((a, b) => a - b);
 
-    floorFilter.innerHTML =
-        '<option value="all">All floors</option>';
+    floorFilter.replaceChildren();
+
+    const allFloorsOption = document.createElement("option");
+    allFloorsOption.value = "all";
+    allFloorsOption.textContent = "All floors";
+    floorFilter.appendChild(allFloorsOption);
 
     floors.forEach(floor => {
 
@@ -151,21 +171,14 @@ function displayRooms(rooms) {
     const recordCount =
         document.getElementById("recordCount");
 
-    tableBody.innerHTML = "";
+    tableBody.replaceChildren();
 
     recordCount.textContent =
         `${rooms.length} records found`;
 
     if (rooms.length === 0) {
 
-        tableBody.innerHTML = `
-            <tr>
-                <td colspan="8" class="loading-message">
-                    No matching rooms found.
-                </td>
-            </tr>
-        `;
-
+        showRoomMessage(tableBody, "No matching rooms found.");
         return;
     }
 
@@ -181,25 +194,38 @@ function displayRooms(rooms) {
 
         const row = document.createElement("tr");
 
-        row.innerHTML = `
-            <td><strong>${room.roomNo}</strong></td>
-            <td>${room.type}: ${name}</td>
-            <td>${room.building}</td>
-            <td>${room.floorNo}</td>
-            <td>${room.capacity}</td>
-            <td>${room.lights}</td>
-            <td>${room.fans}</td>
-            <td>${projector}</td>
-            <td>
-    <button class="edit-button" onclick="editRoom(${room.roomNo})">
-        Edit
-    </button>
+        const roomNumberCell = document.createElement("td");
+        const roomNumber = document.createElement("strong");
+        roomNumber.textContent = String(room.roomNo);
+        roomNumberCell.appendChild(roomNumber);
+        row.appendChild(roomNumberCell);
 
-    <button class="delete-button" onclick="deleteRoom(${room.roomNo})">
-        Delete
-    </button>
-</td>
-        `;
+        appendTextCell(
+            row,
+            `${formatRoomType(getRoomType(room))} (${room.type}): ${name ?? ""}`);
+        appendTextCell(row, room.building);
+        appendTextCell(row, room.floorNo);
+        appendTextCell(row, room.capacity);
+        appendTextCell(row, room.lights);
+        appendTextCell(row, room.fans);
+        appendTextCell(row, projector);
+
+        const actionsCell = document.createElement("td");
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "edit-button";
+        editButton.textContent = "Edit";
+        editButton.addEventListener("click", () => editRoom(room.roomNo));
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete-button";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", () => deleteRoom(room.roomNo));
+
+        actionsCell.appendChild(editButton);
+        actionsCell.appendChild(deleteButton);
+        row.appendChild(actionsCell);
 
         tableBody.appendChild(row);
     });
@@ -232,9 +258,7 @@ function filterRooms() {
             String(room.roomNo).includes(searchText) ||
             String(name || "").toLowerCase().includes(searchText);
 
-        const matchesType =
-            selectedType === "all" ||
-            room.type === selectedType;
+        const matchesType = matchesRoomType(room, selectedType);
 
         const matchesBuilding =
             selectedBuilding === "all" ||
@@ -309,6 +333,7 @@ roomForm.addEventListener("submit", async function (event) {
 
     const roomData = {
         roomNo: Number(formData.get("roomNo")),
+        roomType: formData.get("roomType"),
         capacity: Number(formData.get("capacity")),
         className: formData.get("className").trim(),
         teachingBoard: formData.get("teachingBoard"),
@@ -421,6 +446,7 @@ function editRoom(roomNo) {
 
     editRoomForm.elements["roomNo"].value = room.roomNo;
     editRoomForm.elements["originalRoomNo"].value = room.roomNo;
+    editRoomForm.elements["roomType"].value = getRoomType(room);
     editRoomForm.elements["capacity"].value = room.capacity;
     editRoomForm.elements["className"].value = room.className;
     editRoomForm.elements["teachingBoard"].value = room.teachingBoard;
@@ -459,6 +485,7 @@ editRoomForm.addEventListener("submit", async function (event) {
 
     const updatedData = {
         roomNo,
+        roomType: formData.get("roomType"),
         lights: Number(formData.get("lights")),
         fans: Number(formData.get("fans")),
         doors: Number(formData.get("doors")),
