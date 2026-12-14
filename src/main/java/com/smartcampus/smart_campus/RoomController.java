@@ -1,8 +1,10 @@
 package com.smartcampus.smart_campus;
 
-import com.smartcampus.smart_campus.dto.ClassroomRequest;
 import java.util.List;
 import java.util.Map;
+import java.time.Instant;
+import com.smartcampus.smart_campus.dto.AvailableRoomResponse;
+import com.smartcampus.smart_campus.dto.ClassroomRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -26,6 +29,13 @@ public class RoomController {
     @GetMapping("/api/rooms")
     public List<Map<String, Object>> getRooms() {
         return roomService.getRooms();
+    }
+
+    @GetMapping("/api/rooms/available")
+    public List<AvailableRoomResponse> getAvailableRooms(
+            @RequestParam Instant startAt,
+            @RequestParam Instant endAt) {
+        return roomService.getAvailableRooms(startAt, endAt);
     }
 
     @PostMapping("/api/rooms")

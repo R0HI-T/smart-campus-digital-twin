@@ -17,6 +17,9 @@ public class RoomBookingException extends RuntimeException {
         ROOM_NOT_FOUND,
         BOOKING_NOT_FOUND,
         INVALID_TIME_RANGE,
-        BOOKING_CONFLICT
+        BOOKING_CONFLICT,
+        BOOKING_NOT_RESCHEDULABLE,
+        BOOKING_CHANGED_DURING_RESCHEDULE,
+        ROOM_HAS_BOOKING_HISTORY
     }
 }

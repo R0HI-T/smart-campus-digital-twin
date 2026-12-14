@@ -1,25 +1,30 @@
 package com.smartcampus.smart_campus;
 
-import com.smartcampus.smart_campus.dto.ClassroomRequest;
-import com.smartcampus.smart_campus.entity.BuildingEntity;
-import com.smartcampus.smart_campus.entity.CampusEntity;
-import com.smartcampus.smart_campus.entity.CampusRepository;
-import com.smartcampus.smart_campus.entity.ComputerRepository;
-import com.smartcampus.smart_campus.entity.EquipmentAllocationRepository;
-import com.smartcampus.smart_campus.entity.ClassroomEntity;
-import com.smartcampus.smart_campus.entity.FloorEntity;
-import com.smartcampus.smart_campus.entity.FloorRepository;
-import com.smartcampus.smart_campus.entity.LabEntity;
-import com.smartcampus.smart_campus.entity.RoomEntity;
-import com.smartcampus.smart_campus.entity.RoomRepository;
-import com.smartcampus.smart_campus.entity.RoomType;
-import com.smartcampus.smart_campus.entity.EquipmentAllocationStatus;
-import com.smartcampus.smart_campus.exception.RoomApiException;
-import com.smartcampus.smart_campus.exception.EquipmentAllocationException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.smartcampus.smart_campus.dto.AvailableRoomResponse;
+import com.smartcampus.smart_campus.dto.ClassroomRequest;
+import com.smartcampus.smart_campus.entity.BuildingEntity;
+import com.smartcampus.smart_campus.entity.CampusEntity;
+import com.smartcampus.smart_campus.entity.CampusRepository;
+import com.smartcampus.smart_campus.entity.ClassroomEntity;
+import com.smartcampus.smart_campus.entity.ComputerRepository;
+import com.smartcampus.smart_campus.entity.EquipmentAllocationRepository;
+import com.smartcampus.smart_campus.entity.EquipmentAllocationStatus;
+import com.smartcampus.smart_campus.entity.FloorEntity;
+import com.smartcampus.smart_campus.entity.FloorRepository;
+import com.smartcampus.smart_campus.entity.LabEntity;
+import com.smartcampus.smart_campus.entity.RoomBookingRepository;
+import com.smartcampus.smart_campus.entity.RoomBookingStatus;
+import com.smartcampus.smart_campus.entity.RoomEntity;
+import com.smartcampus.smart_campus.entity.RoomRepository;
+import com.smartcampus.smart_campus.entity.RoomType;
+import com.smartcampus.smart_campus.exception.EquipmentAllocationException;
+import com.smartcampus.smart_campus.exception.RoomApiException;
+import com.smartcampus.smart_campus.exception.RoomBookingException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,18 +36,21 @@ public class RoomService {
     private final FloorRepository floorRepository;
     private final EquipmentAllocationRepository allocationRepository;
     private final ComputerRepository computerRepository;
+    private final RoomBookingRepository bookingRepository;
 
     public RoomService(
             RoomRepository roomRepository,
             CampusRepository campusRepository,
             FloorRepository floorRepository,
             EquipmentAllocationRepository allocationRepository,
-            ComputerRepository computerRepository) {
+            ComputerRepository computerRepository,
+            RoomBookingRepository bookingRepository) {
         this.roomRepository = roomRepository;
         this.campusRepository = campusRepository;
         this.floorRepository = floorRepository;
         this.allocationRepository = allocationRepository;
         this.computerRepository = computerRepository;
+        this.bookingRepository = bookingRepository;
     }
 
     @Transactional(readOnly = true)
@@ -52,6 +60,30 @@ public class RoomService {
             rooms.add(toResponse(room));
         }
         return rooms;
+    }
+
+    @Transactional(readOnly = true)
+    public List<AvailableRoomResponse> getAvailableRooms(Instant startAt, Instant endAt) {
+        if (startAt == null || endAt == null || !startAt.isBefore(endAt)) {
+            throw new RoomBookingException(
+                    RoomBookingException.Code.INVALID_TIME_RANGE,
+                    "startAt must be before endAt.");
+        }
+
+        return roomRepository.findAvailableRooms(
+                        startAt, endAt, RoomBookingStatus.CONFIRMED)
+                .stream()
+                .map(room -> {
+                    FloorEntity floor = room.getFloor();
+                    BuildingEntity building = floor.getBuilding();
+                    return new AvailableRoomResponse(
+                            room.getId(),
+                            room.getRoomNo(),
+                            room.getRoomType(),
+                            floor.getFloorNo(),
+                            building.getBuildingName());
+                })
+                .toList();
     }
 
     @Transactional
@@ -114,6 +146,11 @@ public class RoomService {
             throw new EquipmentAllocationException(
                     EquipmentAllocationException.Code.ALLOCATION_HISTORY_EXISTS,
                     "A laboratory with allocation history cannot be deleted.");
+        }
+        if (bookingRepository.existsByRoom_Id(room.getId())) {
+            throw new RoomBookingException(
+                    RoomBookingException.Code.ROOM_HAS_BOOKING_HISTORY,
+                    "A room with booking history cannot be deleted.");
         }
         roomRepository.delete(room);
         roomRepository.flush();
